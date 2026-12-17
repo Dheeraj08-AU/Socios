@@ -72,7 +72,8 @@ The merchant ref, name and category in a payment request are only what the agent
 - Money is an integer in minor units with an ISO 4217 currency code.
 - Each permission period has one `budget_periods` row. Evaluation takes `SELECT ... FOR UPDATE` on it, so concurrent requests queue.
 - A reservation is created with the decision and ends exactly once: `SETTLED` or `RELEASED`.
-- Period boundaries use the timezone stored on the permission.
+- Period boundaries use the timezone stored on the permission: days start at local midnight, weeks on Monday, months on the 1st. A permission without a period limit has one budget period for its whole validity, so its spending is still tracked.
+- The limit follows the permission's current version. Lowering it below what is used is allowed and blocks further spending.
 - `(agent_id, idempotency_key)` is unique. A repeat returns the original result; the same key with different content returns a conflict.
 
 Lock order everywhere: stop state → permission → budget period → payment. A fixed order avoids deadlocks.
