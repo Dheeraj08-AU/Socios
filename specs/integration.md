@@ -13,6 +13,7 @@ Version 0.1 (draft) · 17 December 2026 · The boundaries between Persons A, B a
 | `packages/policy` | A | `evaluate`, reservation and stop functions |
 | `packages/crypto` | A | Field encryption, evidence signing |
 | `packages/audit` | A | `audit`, `listAudit`, `verifyAuditChain` |
+| `packages/identity` | A | Accounts, passkeys, sessions, agents and agent tokens |
 | `apps/api` | A | Server, sessions, registers C's route plugins |
 | `apps/mcp` | A | Agent tools |
 | `packages/providers` | C | Payment service, adapters, simulator, payment route plugin |
