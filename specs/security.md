@@ -46,6 +46,14 @@ Development keys come from the environment (`HIAB_KEKS`, `HIAB_KEK_ACTIVE`, `HIA
 
 The hash key cannot be rotated in place: every stored hash would have to be recomputed from decrypted values.
 
+## Sign-in and agent tokens (`packages/identity`)
+
+- People sign in with passkeys only (SimpleWebAuthn), with user verification required. Every challenge is random, stored, expires (5 minutes; 2 for confirmations) and works once.
+- Risky actions need a fresh assertion for that purpose (`permission.grant`, `permission.change`, `stop.release`, `agent.token`, `account.close`, `approval`). An approval's challenge is also bound to the hash of the exact intent, so it cannot approve anything else.
+- Sessions and agent tokens are 32 random bytes; only their SHA-256 is stored. Sessions last 12 hours and agent tokens 30 days (at most 90) (PLACEHOLDERS.md P-14). Agent tokens start with `hiab_at_` so leaks are easy to search for.
+- An agent has one token: issuing a new one revokes the old. Disabling an agent or closing the account stops its token at once.
+- Email and name are encrypted; accounts are found by `keyedHash('email', …)` of the normalised email.
+
 ## Audit log (`packages/audit`)
 
 - Every grant, change, revocation, decision, approval, stop, evidence reference, payment outcome and case change is recorded with `audit()` in the same transaction as the change (FR-030).

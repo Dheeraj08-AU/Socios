@@ -39,6 +39,9 @@ export const AUDIT_ACTIONS = [
   'case.updated',
   'case.resolved',
   // Account (A)
+  'account.created',
+  'account.signed_in',
+  'account.passkey_added',
   'account.memory_enabled',
   'account.memory_disabled',
   'account.closed',

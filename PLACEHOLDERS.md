@@ -18,6 +18,8 @@ Updated after each module. Nothing here blocks building the next module.
 | P-10 | Where the API runs, so the web app can reach it | B's screens build the API address from the request | The API's internal address, or confirmation that it shares the web app's origin | Before the API module |
 | P-11 | Where audit chain heads are kept, so removing the newest entries is noticed | Not kept anywhere yet; `auditHead` returns them | A store database users cannot change (for example, signed checkpoints sent to object storage with retention lock), and how often | Before deployment |
 | P-12 | How long audit entries are kept | Kept for ever | Retention period, and what legal minimums apply (OQ-11) | Before production |
+| P-13 | The site passkeys belong to | `HIAB_RP_ID=localhost`, `HIAB_RP_ORIGINS=http://localhost:3000` in `.env.example` | The production domain and web app origin | Before deployment |
+| P-14 | Sign-in and agent token lifetimes | Sessions 12 hours; agent tokens 30 days, at most 90 | Confirm or change | Before the API module is used |
 
 ## Decisions to confirm
 
@@ -33,6 +35,8 @@ Updated after each module. Nothing here blocks building the next module.
 | D-08 | Ed25519 signing keys are built with the evidence module, not the encryption module | They are only used to sign evidence; building them now would mean guessing that module's needs |
 | D-09 | The audit log allows one kind of update: rewriting `data_enc` during key rotation | Otherwise a master key protecting audit data could never be revoked (FR-038). The hash covers the decrypted details, so a content change is still caught |
 | D-10 | Audit actions are a fixed list in `#shared` (`AUDIT_ACTIONS`), including C's payment outcome and case actions | So A and C log the same names and history screens can rely on them; C should check the list |
+| D-11 | One agent token at a time: issuing a new one revokes the old | Agents receive only their own token, and a leaked old one stops working |
+| D-12 | Registering an account says when the email is already used | Simpler sign-up; it lets someone test whether an email has an account. Rate limits in the API module reduce this |
 
 ## Not done yet
 
