@@ -1,8 +1,22 @@
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
+const fixturesImport = {
+  group: ['**/fixtures', '**/fixtures/**'],
+  message: 'Fixtures are test data only.',
+};
+
 export default tseslint.config(
-  { ignores: ['node_modules/**', 'coverage/**', 'dist/**', '**/.next/**', '**/next-env.d.ts'] },
+  {
+    ignores: [
+      'node_modules/**',
+      'coverage/**',
+      'dist/**',
+      '**/.next/**',
+      '**/next-env.d.ts',
+      'apps/web/src/components/reactbits/**',
+    ],
+  },
   js.configs.recommended,
   {
     files: ['**/*.ts', '**/*.tsx'],
@@ -28,8 +42,22 @@ export default tseslint.config(
       ],
       'no-restricted-imports': [
         'error',
-        { patterns: [{ group: ['**/fixtures', '**/fixtures/**'], message: 'Fixtures are test data only.' }] },
+        {
+          patterns: [
+            fixturesImport,
+            {
+              group: ['**/reactbits/**'],
+              message: 'Use src/components/effects.tsx, which keeps React Bits out of server rendering.',
+            },
+          ],
+        },
       ],
+    },
+  },
+  {
+    files: ['apps/web/src/components/effects.tsx'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [fixturesImport] }],
     },
   },
 );

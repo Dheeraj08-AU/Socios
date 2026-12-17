@@ -223,4 +223,5 @@ Reporting-Endpoints: csp="/v1/csp-reports"
 
 - Text from agents, merchants and the provider is rendered as text by React. No `dangerouslySetInnerHTML`, no Markdown or HTML rendering of that text; a lint rule enforces it.
 - Links in notifications are app-relative paths only; anything else is dropped.
+- Visual effects from React Bits (`apps/web/src/components/reactbits/`) set inline styles, which the policy blocks in server-rendered HTML. They are used only through `apps/web/src/components/effects.tsx`, which renders plain content on the server and swaps in the effect after hydration. A lint rule blocks importing them anywhere else. They are decorative, honour reduced motion, and never carry text from agents, merchants or the provider.
 - The session lives in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie set by A's API. Nothing sensitive goes in local storage, session storage or the service worker cache; the service worker caches the app shell only, never API responses.
