@@ -32,7 +32,7 @@ Person B's tracking list. Screen rules are in [specs/web.md](../../specs/web.md)
 - [x] Home shows the active permissions summary
 - [ ] Passkey sign-in and sign-out
 - [ ] Account menu (needs A's `GET /me` type)
-- [ ] T-01 Playwright test against mocks
+- [x] T-01 Playwright test against mocks. Step 1, passkey sign-in, waits on A's API and is skipped.
 
 ## Waiting on A
 
