@@ -40,6 +40,8 @@ Updated after each module. Nothing here blocks building the next module.
 | D-12 | Registering an account says when the email is already used | Simpler sign-up; it lets someone test whether an email has an account. Rate limits in the API module reduce this |
 | D-13 | A permission's per-payment maximum cannot be above its period limit, and an expired or revoked permission cannot be changed (grant a new one) | The first can never be used; the second matches B's screens |
 | D-14 | HIAB's own cancellations are announced to C as `payment.decided` with state `CANCELLED` | No other event fits, and C needs it for notifications and memory |
+| D-15 | "First-time merchant" asks for approval only for merchants not on the trusted list | Otherwise the first Rs 40 refill at a trusted shop would need approval, which breaks FR-017's acceptance test |
+| D-16 | If an agent has several permissions, the one that lets the request go furthest is used | Granting a second, narrower permission should not block what the first allows |
 
 ## Not done yet
 
