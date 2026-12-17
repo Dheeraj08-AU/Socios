@@ -1,16 +1,19 @@
 import { NextResponse } from 'next/server';
-import { mockAgents, mockError, mockRegisterAgent, mocksEnabled } from '../../../mocks/api.ts';
+import { unavailableError } from '../../../lib/api-error.ts';
+import { loadMocks } from '../../../mocks/enabled.ts';
 
-export function GET() {
-  if (!mocksEnabled()) return NextResponse.json(mockError('UNAVAILABLE'), { status: 503 });
-  return NextResponse.json(mockAgents());
+export async function GET() {
+  const mocks = await loadMocks();
+  if (!mocks) return NextResponse.json(unavailableError(), { status: 503 });
+  return NextResponse.json(mocks.mockAgents());
 }
 
 export async function POST(request: Request) {
-  if (!mocksEnabled()) return NextResponse.json(mockError('UNAVAILABLE'), { status: 503 });
+  const mocks = await loadMocks();
+  if (!mocks) return NextResponse.json(unavailableError(), { status: 503 });
   const body = (await request.json()) as { name?: unknown };
-  if (typeof body.name !== 'string') return NextResponse.json(mockError('INVALID_INPUT'), { status: 400 });
-  const result = mockRegisterAgent(body.name);
+  if (typeof body.name !== 'string') return NextResponse.json(mocks.mockError('INVALID_INPUT'), { status: 400 });
+  const result = mocks.mockRegisterAgent(body.name);
   if ('error' in result) return NextResponse.json(result.error, { status: 400 });
   return NextResponse.json(result, { status: 201 });
 }

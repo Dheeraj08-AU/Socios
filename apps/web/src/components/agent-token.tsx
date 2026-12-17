@@ -1,7 +1,7 @@
 'use client';
 
-import type { ApiError } from '#shared';
 import { useState } from 'react';
+import { parseApiError } from '../lib/api-error.ts';
 import { LocalTime } from './local-time.tsx';
 
 export function AgentToken({
@@ -26,7 +26,7 @@ export function AgentToken({
     const response = await fetch(`/v1/agents/${agentId}/token`, { method: 'POST' });
     const body: unknown = await response.json();
     if (!response.ok) {
-      setError((body as ApiError).error.message);
+      setError(parseApiError(body).error.message);
       return;
     }
     setToken((body as { token: string }).token);

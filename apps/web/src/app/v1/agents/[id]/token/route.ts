@@ -1,10 +1,12 @@
 import { NextResponse } from 'next/server';
-import { mockError, mockIssueToken, mocksEnabled } from '../../../../../mocks/api.ts';
+import { unavailableError } from '../../../../../lib/api-error.ts';
+import { loadMocks } from '../../../../../mocks/enabled.ts';
 
 export async function POST(_request: Request, context: { params: Promise<{ id: string }> }) {
-  if (!mocksEnabled()) return NextResponse.json(mockError('UNAVAILABLE'), { status: 503 });
+  const mocks = await loadMocks();
+  if (!mocks) return NextResponse.json(unavailableError(), { status: 503 });
   const { id } = await context.params;
-  const result = mockIssueToken(id);
+  const result = mocks.mockIssueToken(id);
   if ('error' in result) return NextResponse.json(result.error, { status: result.status });
   return NextResponse.json(result);
 }

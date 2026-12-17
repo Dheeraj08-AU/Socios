@@ -1,8 +1,8 @@
 'use client';
 
-import type { ApiError } from '#shared';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { parseApiError } from '../lib/api-error.ts';
 
 export function AgentRegister() {
   const router = useRouter();
@@ -18,7 +18,7 @@ export function AgentRegister() {
     });
     const body: unknown = await response.json();
     if (!response.ok) {
-      setError((body as ApiError).error.message);
+      setError(parseApiError(body).error.message);
       return;
     }
     setName('');
