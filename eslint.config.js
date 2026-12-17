@@ -18,6 +18,17 @@ export default tseslint.config(
     ],
   },
   js.configs.recommended,
+   {
+    // Node scripts run outside the TypeScript projects.
+    files: ['scripts/**/*.mjs'],
+    languageOptions: {
+      globals: {
+        process: 'readonly',
+        fetch: 'readonly',
+        console: 'readonly',
+      },
+    },
+  },
   {
     files: ['**/*.ts', '**/*.tsx'],
     extends: [...tseslint.configs.strictTypeChecked],
