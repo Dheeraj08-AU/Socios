@@ -47,7 +47,7 @@ Import shared code as `#shared` and database code as `#db` (aliases in the root 
 ```ts
 // A provides, C calls
 assertNotStopped(tx, personId, agentId): Promise<void>;   // takes the share lock
-recheck(tx, paymentId): Promise<{ ok: boolean; reasons: Reason[] }>;
+recheck(tx, paymentId, options?: { approved?: boolean }): Promise<{ ok: boolean; reasons: Reason[] }>;
 settle(tx, paymentId): Promise<void>;                     // reservation → SETTLED
 release(tx, paymentId): Promise<void>;                    // reservation → RELEASED
 expireApprovals(): Promise<number>;                       // C's worker schedules it
@@ -71,7 +71,7 @@ The crypto functions are imported from `#crypto`. A value must be decrypted with
 
 Permission requests use `permissionRequestSchema` from `#shared` (B's `GrantRequest`). A change must keep the same `agentId`; changing or revoking a permission that is not active returns `STATE_CONFLICT`. Payments HIAB cancels (revoke, stop, rejection, expiry) are announced as `payment.decided` with state `CANCELLED`.
 
-`settle` and `release` are safe to call twice. No `Memory` call happens inside a database transaction.
+`settle`, `release` and `recheck` are imported from `#policy`. `settle` and `release` take the budget period lock themselves and are safe to call twice; call them in the transaction that moves the payment to its final state. `recheck` uses the permission's current version: a payment that went through automatically fails if a rule changed since would now need approval. No `Memory` call happens inside a database transaction.
 
 ## 4. Events (database outbox)
 
