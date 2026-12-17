@@ -17,6 +17,7 @@ Person B's tracking list. Screen rules are in [specs/web.md](../../specs/web.md)
 | [#11](https://github.com/Dheeraj08-AU/Socios/pull/11) | Permission change and revoke | Open |
 | [#12](https://github.com/Dheeraj08-AU/Socios/pull/12) | Agent registration and token issue | Open |
 | [#13](https://github.com/Dheeraj08-AU/Socios/pull/13) | T-01 Playwright test against mocks | Open |
+| [#14](https://github.com/Dheeraj08-AU/Socios/pull/14) | Payment list and states | Open |
 
 ## Phase 1
 
