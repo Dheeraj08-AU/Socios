@@ -12,6 +12,7 @@ Version 0.1 (draft) · 17 December 2026 · The boundaries between Persons A, B a
 | `packages/db` | A | Schema, migrations, `withTx`, `outbox.add` |
 | `packages/policy` | A | `evaluate`, reservation and stop functions |
 | `packages/crypto` | A | Field encryption, evidence signing |
+| `packages/audit` | A | `audit`, `listAudit`, `verifyAuditChain` |
 | `apps/api` | A | Server, sessions, registers C's route plugins |
 | `apps/mcp` | A | Agent tools |
 | `packages/providers` | C | Payment service, adapters, simulator, payment route plugin |
@@ -49,9 +50,12 @@ recheck(tx, paymentId): Promise<{ ok: boolean; reasons: Reason[] }>;
 settle(tx, paymentId): Promise<void>;                     // reservation → SETTLED
 release(tx, paymentId): Promise<void>;                    // reservation → RELEASED
 expireApprovals(): Promise<number>;                       // C's worker schedules it
-encryptField(plain: string): Promise<Buffer>;
-decryptField(data: Buffer): Promise<string>;
-audit(tx, entry: { personId: string; actor: string; action: string; subject: string; data?: unknown }): Promise<void>;
+encryptField(plain: string, context: string): Promise<Buffer>;   // context: the column, e.g. 'payments.provider_ref'
+decryptField(data: Buffer, context: string): Promise<string>;
+keyedHash(purpose: string, value: string): Buffer;               // for lookups on encrypted data
+sha256(data: string | Uint8Array): Buffer;
+hashCanonical(value: unknown): Buffer;                            // SHA-256 of RFC 8785 canonical JSON
+audit(tx, entry: { personId: string; actor: string; action: AuditAction; subject: string; data?: unknown }): Promise<void>;
 
 // C provides, A calls
 interface Memory {
@@ -59,6 +63,10 @@ interface Memory {
   unusualHint(personId: string, intent: PaymentIntent): Promise<boolean>;  // false on error or timeout
 }
 ```
+
+`audit` is imported from `#audit` and called in the same transaction as the change it records. `actor` is `person:<id>`, `agent:<id>` or `system:<component>`; `subject` is `<kind>:<id>`; `action` comes from `AUDIT_ACTIONS` in `#shared`, which C extends for payment outcomes and cases. `data` is encrypted and must not hold secrets.
+
+The crypto functions are imported from `#crypto`. A value must be decrypted with the same `context` it was encrypted with, so a value copied to another column fails; add the row's owner (`'persons.email:' + personId`) where it is known before the insert. Keys come from the environment ([security.md](security.md)).
 
 `settle` and `release` are safe to call twice. No `Memory` call happens inside a database transaction.
 
