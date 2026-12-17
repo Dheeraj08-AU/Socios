@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Gradient, HeroAurora, Shiny, Spotlight } from '../components/effects.tsx';
 
 const STEPS = [
   {
@@ -21,12 +22,21 @@ const STEPS = [
   },
 ] as const;
 
+const FACTS = ['Grants and changes need your passkey', 'Limits in rupees', 'Revoke at any time'] as const;
+
 export default function HomePage() {
   return (
     <>
-      <section className="page-header" aria-labelledby="home-title">
-        <p className="eyebrow">Spending control for AI agents</p>
-        <h1 id="home-title">Your agents&apos; spending</h1>
+      <section className="hero" aria-labelledby="home-title">
+        <div className="hero-bg" aria-hidden="true">
+          <HeroAurora />
+        </div>
+        <p className="eyebrow">
+          <Shiny>Spending control for AI agents</Shiny>
+        </p>
+        <h1 id="home-title">
+          Your agents&apos; spending, <Gradient>on your terms</Gradient>
+        </h1>
         <p className="lead">Decide which agent may spend, how much, where and until when.</p>
         <div className="actions">
           <Link href="/permissions/new" className="button button-primary">
@@ -36,6 +46,11 @@ export default function HomePage() {
             Register an agent
           </Link>
         </div>
+        <ul className="facts">
+          {FACTS.map((fact) => (
+            <li key={fact}>{fact}</li>
+          ))}
+        </ul>
       </section>
 
       <section aria-labelledby="how-title">
@@ -44,16 +59,18 @@ export default function HomePage() {
         </h2>
         <ol className="steps">
           {STEPS.map((step, index) => (
-            <li key={step.href} className="card step">
-              <span className="step-number" aria-hidden="true">
-                {index + 1}
-              </span>
-              <h3>{step.title}</h3>
-              <p>{step.text}</p>
-              <Link href={step.href} className="card-link">
-                {step.action}
-                <span aria-hidden="true"> →</span>
-              </Link>
+            <li key={step.href}>
+              <Spotlight className="card step">
+                <span className="step-number" aria-hidden="true">
+                  {index + 1}
+                </span>
+                <h3>{step.title}</h3>
+                <p>{step.text}</p>
+                <Link href={step.href} className="card-link">
+                  {step.action}
+                  <span aria-hidden="true"> →</span>
+                </Link>
+              </Spotlight>
             </li>
           ))}
         </ol>
