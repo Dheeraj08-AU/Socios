@@ -45,7 +45,7 @@ A pure function with no network calls. Rules run in this order; the first denial
 1. Input valid and agent authenticated
 2. Stop state (person, then agent)
 3. Permission exists, covers this agent, is active and inside its validity window
-4. Merchant rule, then category rule. Missing merchant identity or category while a rule needs it → approval required, or denied if the permission is set to strict
+4. Merchant rule, then category rule. A merchant not on an allow list is denied. A block-list or category rule that cannot be confirmed (unverified merchant, missing category) → approval required, or denied if the permission is set to strict
 5. Currency and per-payment limit
 6. Remaining period budget (limit − settled − reserved)
 7. Approval rule (amount threshold, first-time merchant, recurring setup, provider-imposed rule)
@@ -59,8 +59,8 @@ Output: `ALLOW | DENY | APPROVAL_REQUIRED`, reason codes, permission version.
 The merchant ref, name and category in a payment request are only what the agent claims. A merchant is **verified** when its ref is on the trusted list (`merchants` table, status active).
 
 - For a verified merchant, the name, category and payee come from the list. The agent's values are ignored.
-- For an unverified merchant under an allow list, block list or category rule, the rule cannot be confirmed: approval required, or denied if the permission is strict.
-- Only verified merchants can be added to an allow list.
+- **Allow list:** only verified merchants can be on it, so an unverified merchant never matches and is denied (`MERCHANT_BLOCKED`). No approval is offered, so an agent cannot ask its way past the list.
+- **Block list or category rule:** an unverified merchant could be a blocked shop using a different ref, or claim a false category. The rule cannot be confirmed: approval required (`MERCHANT_UNKNOWN` or `CATEGORY_UNKNOWN`), or denied if the permission is strict.
 - People are shown when a merchant is unverified.
 
 ## 3. Budget safety

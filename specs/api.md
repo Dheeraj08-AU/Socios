@@ -77,7 +77,23 @@ Agents have no tool to approve, change permissions, lift a stop or reach Hindsig
 ## Errors
 
 `{ "error": { "code": "...", "message": "...", "requestId": "..." } }`
-400 invalid · 401 unauthenticated · 403 not allowed · 404 not found · 409 idempotency conflict or state conflict · 429 rate limited · 503 cannot evaluate safely. A policy denial is a successful response with state `DENIED`.
+
+| Status | `code` |
+|---|---|
+| 400 | `INVALID_INPUT` |
+| 401 | `UNAUTHENTICATED` |
+| 403 | `FORBIDDEN` |
+| 404 | `NOT_FOUND` |
+| 409 | `IDEMPOTENCY_CONFLICT` (same key, different request) or `STATE_CONFLICT` (changed since read) |
+| 429 | `RATE_LIMITED` |
+| 503 | `UNAVAILABLE` (cannot evaluate safely; nothing was done) |
+
+A policy denial is a successful response with state `DENIED`.
+
+## Formats
+
+- Timestamps are ISO 8601 in UTC with a `Z` suffix. The web app converts them to the person's time zone.
+- `remaining` is present only for an active permission with a period limit. It is omitted with no period limit, and after revoke or expiry.
 
 ## Provider adapter
 
