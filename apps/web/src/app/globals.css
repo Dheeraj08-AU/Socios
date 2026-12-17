@@ -592,6 +592,69 @@ a {
   margin-top: 2.5rem;
 }
 
+.grant-form {
+  display: grid;
+  gap: 1rem;
+  max-width: 40rem;
+}
+
+.grant-form label,
+.grant-form fieldset {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.grant-form input,
+.grant-form select {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.grant-form fieldset {
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.mode-row,
+.search-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.mode-row label,
+.check,
+.check-list label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.check-list {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.text-button {
+  border: 0;
+  background: none;
+  color: var(--brand-strong);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .main-nav a,
   .button {
