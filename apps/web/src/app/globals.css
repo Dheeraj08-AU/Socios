@@ -307,6 +307,13 @@ a {
   color: var(--brand);
 }
 
+/* Keep the phrase on one line. The React Bits wrapper is inline-flex and would otherwise
+   shrink and break "on your terms" across lines. */
+.hero h1 .gradient-text,
+.hero h1 .gradient-fallback {
+  white-space: nowrap;
+}
+
 .hero .lead {
   max-width: 34rem;
   font-size: 1.1875rem;

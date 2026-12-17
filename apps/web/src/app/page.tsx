@@ -32,7 +32,9 @@ export default function HomePage() {
           <Shiny>Spending control for AI agents</Shiny>
         </p>
         <h1 id="home-title">
-          Your agents&apos; spending, <Gradient>on your terms</Gradient>
+          Your agents&apos; spending,
+          <br />
+          <Gradient>on your terms</Gradient>
         </h1>
         <p className="lead">Decide which agent may spend, how much, where and until when.</p>
         <div className="actions">
