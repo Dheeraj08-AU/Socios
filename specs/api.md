@@ -65,11 +65,19 @@ Agents have no tool to approve, change permissions, lift a stop or reach Hindsig
 
 - `POST /webhooks/{provider}`: signature verified, deduplicated by event ID.
 - `POST /csp-reports`: browser content security policy reports. No session; size and rate limited; returns 204. The web app names it in a `Reporting-Endpoints` header.
-- `POST /verify`: checks evidence. `GET /.well-known/jwks.json`: public keys.
+- `POST /verify` `{ token, consume?, expected?: { paymentId, merchantRef, amount } }`: checks evidence and returns `{ valid: true, claims }` or `{ valid: false, reason }`. `GET /.well-known/jwks.json`: public keys.
+- `GET /agent/scope` returns `AgentScopeView`. `POST /agent/payments/{id}/cancel` returns the `PaymentDecisionView` (`CANCELLED_BY_AGENT`), or `409` once the payment was sent.
+- `GET /health`: `{ ok: true }` when the database answers.
 
 ## Sign-in, currencies and merchants
 
-- Passkeys use SimpleWebAuthn. The session is an `HttpOnly`, `Secure`, `SameSite=Strict` cookie. Each fresh assertion answers a new challenge tied to that action.
+- Passkeys use SimpleWebAuthn. The session is an `HttpOnly`, `Secure`, `SameSite=Strict` cookie named `__Host-hiab_session` (`hiab_session`, not Secure, only when the web app runs on plain http locally). Each fresh assertion answers a new challenge tied to that action.
+- Sign-in: `POST /auth/register/options` `{ email, displayName }` returns creation options; `POST /auth/register` `{ email, displayName, response }` returns `201` with `MeView` and sets the cookie. `POST /auth/login/options` (no body) returns request options; `POST /auth/login` `{ response }` returns `MeView`. `POST /auth/logout` returns `204`.
+- Fresh passkey: `POST /auth/confirm/options` `{ purpose, target, body }` returns request options. `purpose` is `permission.grant` (target `null`), `permission.change` (the permission ID), `stop.release` (the agent ID or `null`), `agent.token` (the agent ID) or `account.close` (`null`). `body` is exactly the action's request body without `assertion` (`{}` if none). The action's request then adds `assertion`, the answer from `navigator.credentials.get`. A missing or mismatched answer returns `401`.
+- Approvals have their own challenge: `ApprovalView.challenge`, or `POST /approvals/{id}/options` for the request options.
+- `POST /agents/{id}/token` returns `{ token, expiresAt }`; the token is shown once. `POST /agents/{id}/disable` disables an agent and cancels its unsent payments (no passkey).
+- `POST /stop` and `POST /stop/release` take an optional `{ agentId }` to stop or release one agent; `GET /stop?agentId=` reads it.
+- State-changing browser requests must carry an `Origin` header naming the web app (`HIAB_RP_ORIGINS`), otherwise `403 FORBIDDEN`. Responses carry `x-request-id` and `cache-control: no-store`.
 - The first version accepts `INR` only.
 - `POST /permissions` and new versions return `400` if an allow list contains a merchant that is not on the trusted list.
 - `GET /merchants` returns trusted merchants (`verified: true`), then refs seen in this person's own payment requests (`verified: false`).

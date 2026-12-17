@@ -7,3 +7,4 @@ export * from './budget.ts';
 export * from './approvals.ts';
 export * from './intake.ts';
 export * from './stop.ts';
+export * from './history.ts';

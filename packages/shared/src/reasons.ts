@@ -21,6 +21,7 @@ export const REASON_MESSAGES = {
   UNUSUAL_PURCHASE: 'This purchase looks unusual',
   APPROVAL_REJECTED: 'You rejected this payment',
   APPROVAL_EXPIRED: 'The approval request expired',
+  CANCELLED_BY_AGENT: 'The agent cancelled this request',
 } as const;
 
 export type ReasonCode = keyof typeof REASON_MESSAGES;

@@ -24,6 +24,8 @@ Updated after each module. Nothing here blocks building the next module.
 | P-16 | First day of a weekly budget | Monday | Confirm or change | Before the API module is used |
 | P-17 | How long an approval request waits | 15 minutes (`APPROVAL_TTL_MS`) | Confirm after user testing | Before the API module is used |
 | P-18 | How long evidence stays usable | 1 hour (`EVIDENCE_TTL_SECONDS`) | The longest gap between authorizing and sending a payment that is still acceptable | Before deployment |
+| P-19 | Rate limits and where they are counted | In process memory, per address, person or agent (`LIMITS` in `apps/api/src/http.ts`): 600 requests a minute per address, 30 sign-in steps per 10 minutes, 120 payment requests a minute per agent | Real limits, and a shared store (for example Redis) if more than one API process runs | Before deployment |
+| P-20 | API address and reverse proxy | `npm run api:start` listens on `127.0.0.1:4000` (`HIAB_API_HOST`, `HIAB_API_PORT`); `HIAB_TRUST_PROXY=true` only behind a proxy | How `/v1` on the web app's origin reaches the API in each environment (see P-10) | Before deployment |
 
 ## Decisions to confirm
 
@@ -40,7 +42,6 @@ Updated after each module. Nothing here blocks building the next module.
 | D-09 | The audit log allows one kind of update: rewriting `data_enc` during key rotation | Otherwise a master key protecting audit data could never be revoked (FR-038). The hash covers the decrypted details, so a content change is still caught |
 | D-10 | Audit actions are a fixed list in `#shared` (`AUDIT_ACTIONS`), including C's payment outcome and case actions | So A and C log the same names and history screens can rely on them; C should check the list |
 | D-11 | One agent token at a time: issuing a new one revokes the old | Agents receive only their own token, and a leaked old one stops working |
-| D-23 | Every authorized payment gets its evidence in the same transaction; evidence is refused once the payment is final, after any stop, or if it is not the exact token HIAB stored | An authorized payment without evidence could not be sent; a second, validly signed copy must not count |
 | D-12 | Registering an account says when the email is already used | Simpler sign-up; it lets someone test whether an email has an account. Rate limits in the API module reduce this |
 | D-13 | A permission's per-payment maximum cannot be above its period limit, and an expired or revoked permission cannot be changed (grant a new one) | The first can never be used; the second matches B's screens |
 | D-14 | HIAB's own cancellations are announced to C as `payment.decided` with state `CANCELLED` | No other event fits, and C needs it for notifications and memory |
@@ -52,6 +53,10 @@ Updated after each module. Nothing here blocks building the next module.
 | D-20 | Disabling an agent cancels its unsent payments (reason `NO_PERMISSION`), and `recheck` refuses payments of a disabled agent or closed account | Otherwise a payment authorized before the agent was disabled could still be sent |
 | D-21 | Approving sends the passkey answer to the request's own `challenge` as `assertion`; B's approval screen must add it | The challenge is bound to the exact intent, so an answer cannot approve anything else |
 | D-22 | New reason codes `APPROVAL_REJECTED` and `APPROVAL_EXPIRED`. A payment approved but now denied by the rules is cancelled with the rule's reason, and still shows as approved | The history should say why a payment stopped; the person did approve it |
+| D-23 | Every authorized payment gets its evidence in the same transaction; evidence is refused once the payment is final, after any stop, or if it is not the exact token HIAB stored | An authorized payment without evidence could not be sent; a second, validly signed copy must not count |
+| D-24 | Risky actions are confirmed through one route, `POST /auth/confirm/options`, whose answer is bound to the person, action, target and exact body. B's screens must add this step (they currently skip it, as their mocks do) | One pattern for every risky action; an answer cannot be reused for other content |
+| D-25 | Unexpected server errors return `503 UNAVAILABLE` ("nothing was changed"); every route runs in one transaction, so this is true | The error list has no 500, and no internal detail reaches the caller |
+| D-26 | Agents may cancel their own unsent requests (`CANCELLED_BY_AGENT`); the person can disable an agent without a passkey | Both only take power away |
 
 ## Not done yet
 

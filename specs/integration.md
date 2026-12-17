@@ -15,7 +15,7 @@ Version 0.1 (draft) · 17 December 2026 · The boundaries between Persons A, B a
 | `packages/evidence` (`#evidence`) | A | Evidence signing (Ed25519 JWS) and checking; `evidenceForPayment(db, paymentId)` gives C's worker the token to send; `verifyEvidence(db, token, { consume, expected })`; `publicJwks()` |
 | `packages/audit` | A | `audit`, `listAudit`, `verifyAuditChain` |
 | `packages/identity` | A | Accounts, passkeys, sessions, agents and agent tokens |
-| `apps/api` | A | Server, sessions, registers C's route plugins |
+| `apps/api` (`#api`) | A | Fastify server (`npm run api:start`). `buildApi({ db, rp, memory, plugins })`; C passes route plugins of type `HiabPlugin = (app, context) => Promise<void>`, which get `context.session(request)`, `context.agent(request)`, `context.tx(fn)` and `context.limiter`. Machine routes (webhooks) set `config: { browser: false }` to skip the Origin check |
 | `apps/mcp` | A | Agent tools |
 | `packages/providers` | C | Payment service, adapters, simulator, payment route plugin |
 | `packages/memory` | C | `Memory` interface, memory route plugin |
