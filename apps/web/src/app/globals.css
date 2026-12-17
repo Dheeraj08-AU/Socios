@@ -660,6 +660,10 @@ a {
   list-style: none;
 }
 
+.stop-control {
+  margin-left: auto;
+}
+
 .token-box {
   display: grid;
   gap: 0.5rem;

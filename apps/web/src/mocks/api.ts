@@ -7,6 +7,7 @@ import type {
   PermissionStatus,
   PermissionView,
   RevokeResult,
+  StopView,
 } from '#shared';
 import { agentsPage } from '../fixtures/agents.ts';
 import { notOnAllowListPayment, paymentsPage, untrustedTextPayment } from '../fixtures/payments.ts';
@@ -21,6 +22,7 @@ const registered: AgentView[] = [];
 const tokenIssued = new Set<string>();
 const paymentOverrides = new Map<string, PaymentView>();
 const resolvedApprovals = new Set<string>();
+let spendingStopped = false;
 
 export { mocksEnabled } from './enabled.ts';
 
@@ -265,6 +267,21 @@ export function mockPayments(): Page<PaymentView> {
 
 export function mockPayment(id: string): PaymentView | undefined {
   return allMockPayments().find((payment) => payment.id === id);
+}
+
+const IN_FLIGHT = new Set(['PENDING_APPROVAL', 'AUTHORIZED', 'SUBMITTING', 'UNKNOWN', 'NEEDS_REVIEW']);
+
+export function mockStop(): StopView {
+  return {
+    stopped: spendingStopped,
+    inFlight: allMockPayments().filter((payment) => IN_FLIGHT.has(payment.state)),
+    recurring: [],
+  };
+}
+
+export function mockSetStop(stopped: boolean): StopView {
+  spendingStopped = stopped;
+  return mockStop();
 }
 
 export function mockError(code: 'NOT_FOUND' | 'UNAVAILABLE' | 'INVALID_INPUT' | 'STATE_CONFLICT'): ApiError {
