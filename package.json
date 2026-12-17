@@ -9,7 +9,9 @@
   "imports": {
     "#shared": "./packages/shared/src/index.ts",
     "#db": "./packages/db/src/index.ts",
-    "#db/testing": "./packages/db/test/harness.ts"
+    "#db/testing": "./packages/db/test/harness.ts",
+    "#crypto": "./packages/crypto/src/index.ts",
+    "#audit": "./packages/audit/src/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && next typegen apps/web && tsc -p apps/web/tsconfig.json",
@@ -17,6 +19,7 @@
     "test": "vitest run",
     "check": "npm run typecheck && npm run lint && npm test",
     "db:migrate": "node packages/db/src/cli-migrate.ts",
+    "crypto:keygen": "node packages/crypto/src/cli-keygen.ts",
     "web:dev": "next dev apps/web",
     "web:build": "next build apps/web --webpack",
     "web:start": "next start apps/web",
