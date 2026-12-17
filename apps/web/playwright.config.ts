@@ -16,6 +16,6 @@ export default defineConfig({
     url: 'http://127.0.0.1:3102/agents',
     reuseExistingServer: false,
     timeout: 180_000,
-    env: { HIAB_WEB_MOCKS: '1' },
+    env: { HIAB_WEB_MOCKS: '1', HIAB_API_ORIGIN: 'http://127.0.0.1:3102' },
   },
 });

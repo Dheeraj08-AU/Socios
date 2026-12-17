@@ -54,7 +54,7 @@ test.describe('T-01 permission lifecycle against mocks', () => {
     await page.goto('/agents');
     const firstCard = page.locator('.agent-card').filter({ has: page.getByRole('heading', { name: firstAgent }) });
     const secondCard = page.locator('.agent-card').filter({ has: page.getByRole('heading', { name: secondAgent }) });
-    await expect(firstCard.getByRole('link', { name: 'Permission version 1' })).toBeVisible();
+    await expect(firstCard.getByRole('link', { name: /per payment · version 1/ })).toBeVisible();
     await expect(secondCard.getByText('No active permissions.')).toBeVisible();
 
     await page.goto(detailPath);
