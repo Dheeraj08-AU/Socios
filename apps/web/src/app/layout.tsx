@@ -1,0 +1,52 @@
+import type { Metadata, Viewport } from 'next';
+import Link from 'next/link';
+import { connection } from 'next/server';
+import type { ReactNode } from 'react';
+import { MainNav } from './main-nav.tsx';
+import './globals.css';
+
+export const metadata: Metadata = {
+  title: { default: 'HIAB', template: '%s · HIAB' },
+  description: 'Control what your AI agents can spend.',
+  applicationName: 'HIAB',
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#0b1210' },
+  ],
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+};
+
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  // Every page is rendered per request so each response gets a fresh CSP nonce.
+  await connection();
+
+  return (
+    <html lang="en">
+      <body>
+        <a className="skip-link" href="#main">
+          Skip to content
+        </a>
+        <header className="topbar">
+          <div className="topbar-inner">
+            <Link href="/" className="brand" aria-label="HIAB home">
+              <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+                <rect width="32" height="32" rx="8" />
+                <path d="M16 7 9 10v5c0 4 3 7.4 7 8.5 4-1.1 7-4.5 7-8.5v-5l-7-3Z" />
+              </svg>
+              <span>HIAB</span>
+            </Link>
+            <MainNav />
+          </div>
+        </header>
+        <main id="main" className="content">
+          {children}
+        </main>
+      </body>
+    </html>
+  );
+}

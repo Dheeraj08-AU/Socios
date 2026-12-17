@@ -203,6 +203,7 @@ Reporting-Endpoints: csp="/v1/csp-reports"
 ```
 
 - No `unsafe-inline` or `unsafe-eval` outside local development. Next.js scripts and styles carry the nonce.
+- Local development (`next dev`) also drops `require-trusted-types-for` and `upgrade-insecure-requests`: React's debugging uses `eval` and Turbopack's hot reload loads scripts in ways Trusted Types blocks. Production builds keep every directive. The policy is built in `apps/web/src/lib/security-headers.ts`.
 - `connect-src 'self'` works because the API is served under `/v1` on the same origin (section 8).
 - No third-party scripts, fonts, analytics or iframes in the first version, so no other origins are allowed.
 - Violations go to `/v1/csp-reports` on A's API. `report-uri` covers browsers without `report-to` support; browsers that support both use `report-to`. New policy changes ship as `Content-Security-Policy-Report-Only` first, then enforce.
