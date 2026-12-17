@@ -37,6 +37,7 @@ describe('granting', () => {
       strictMetadata: false,
       perPaymentMax: { value: 100_000, currency: 'INR' },
       periodLimit: { value: 500_000, currency: 'INR' },
+      remaining: { value: 500_000, currency: 'INR' },
       period: 'month',
       validFrom: body.validFrom,
       validTo: body.validTo,
