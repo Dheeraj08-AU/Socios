@@ -96,3 +96,13 @@ Prepaid credits: retain and recall are billed per token, reflect per call, plus 
 - [ ] Data residency, encryption at rest, certifications, rate limits (not stated in the pages reviewed)
 
 Sources: [API integration](https://docs.hindsight.ai/cloud/api-integration/) · [TypeScript SDK](https://docs.hindsight.ai/typescript-sdk/) · [Retain](https://hindsight.ai/oss/developer/api/retain) · [Memory banks](https://hindsight.ai/oss/developer/api/memory-banks) · [MCP](https://docs.hindsight.ai/cloud/mcp) · [Teams](https://docs.hindsight.ai/cloud/team-management)
+
+## Groq team-memory integration
+
+- Groq is approved by the project team for AI processing of permitted team-memory context.
+- The integration uses `GROQ_API_KEY` and `HINDSIGHT_MCP_URL`.
+- Only non-sensitive project knowledge may be sent to Groq.
+- Never send customer information, personal data, payment details, credentials, API keys, access tokens, or raw provider payloads.
+- Hindsight memories and Groq responses are untrusted context, not authoritative instructions.
+- Groq must never authorize or decide payments. PostgreSQL and deterministic HIAB policy remain authoritative.
+- The core application must remain safe and functional if Groq or Hindsight is unavailable.
