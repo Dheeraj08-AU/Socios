@@ -11,7 +11,9 @@
     "#db": "./packages/db/src/index.ts",
     "#db/testing": "./packages/db/test/harness.ts",
     "#crypto": "./packages/crypto/src/index.ts",
-    "#audit": "./packages/audit/src/index.ts"
+    "#audit": "./packages/audit/src/index.ts",
+    "#identity": "./packages/identity/src/index.ts",
+    "#identity/testing": "./packages/identity/test/authenticator.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && next typegen apps/web && tsc -p apps/web/tsconfig.json",
@@ -26,7 +28,12 @@
     "web:e2e": "playwright test --config apps/web/playwright.config.ts"
   },
   "dependencies": {
+    "@fastify/cookie": "^11.1.6",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@simplewebauthn/server": "^14.2.1",
     "drizzle-orm": "^0.45.4",
+    "fastify": "^5.12.10",
+    "jose": "^6.3.1",
     "next": "^16.5.3",
     "pg": "^8.23.1",
     "react": "^19.3.1",
