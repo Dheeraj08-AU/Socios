@@ -2,6 +2,7 @@ import type {
   AgentView,
   ApiError,
   ApprovalView,
+  CaseView,
   NotificationView,
   Page,
   PaymentView,
@@ -87,6 +88,14 @@ export function getUpcoming(): Promise<ApiResult<UpcomingView>> {
 
 export function listNotifications(): Promise<ApiResult<Page<NotificationView>>> {
   return apiGet('/notifications');
+}
+
+export function listCases(): Promise<ApiResult<Page<CaseView>>> {
+  return apiGet('/cases');
+}
+
+export function getCase(id: string): Promise<ApiResult<CaseView>> {
+  return apiGet(`/cases/${encodeURIComponent(id)}`);
 }
 
 export function isPermissionStatus(value: string | undefined): value is PermissionStatus {
