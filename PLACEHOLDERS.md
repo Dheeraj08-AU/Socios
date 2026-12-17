@@ -14,6 +14,8 @@ Updated after each module. Nothing here blocks building the next module.
 | P-06 | Record of processed provider webhooks, so repeats are ignored | No table yet | C to say what they need | Before C's payment work |
 | P-07 | Trusted merchant list entries | Table is empty | Which merchants to trust, and who maintains the list | Before the policy module is used |
 | P-08 | Category list | 11 categories in `packages/shared/src/catalog.ts` | Confirm or change | Permissions module |
+| P-09 | Key management service for master keys | Master keys come from `.env` (`HIAB_KEKS`), held in process memory | Which service (for example AWS KMS, Google Cloud KMS or Azure Key Vault), and the secret manager for `HIAB_HASH_KEY` | Before deployment |
+| P-10 | Where the API runs, so the web app can reach it | B's screens build the API address from the request | The API's internal address, or confirmation that it shares the web app's origin | Before the API module |
 
 ## Decisions to confirm
 
@@ -25,6 +27,8 @@ Updated after each module. Nothing here blocks building the next module.
 | D-04 | One root `package.json` with `#shared` and `#db` imports instead of npm workspaces | The `D:` drive is FAT32, which cannot hold workspace links |
 | D-05 | A merchant not on an allow list is denied. An unverified merchant under a block list or category rule needs your approval (denied if strict) | Allow lists hold only trusted merchants, so nothing else can match. A block or category rule can be dodged by claiming a different ref or category. With no rule, the normal limits apply |
 | D-06 | API error codes: `INVALID_INPUT`, `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `IDEMPOTENCY_CONFLICT`, `STATE_CONFLICT`, `RATE_LIMITED`, `UNAVAILABLE` | Proposed by B; `IDEMPOTENCY_CONFLICT` added because 409 covers two cases |
+| D-07 | `encryptField` and `decryptField` take a second argument naming the column; C must pass it | Stops an encrypted value being copied to another column or row and read there |
+| D-08 | Ed25519 signing keys are built with the evidence module, not the encryption module | They are only used to sign evidence; building them now would mean guessing that module's needs |
 
 ## Not done yet
 
