@@ -4,7 +4,11 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 
-type Item = { href: '/' | '/permissions' | '/agents' | '/payments' | '/approvals'; label: string; icon: ReactNode };
+type Item = {
+  href: '/' | '/permissions' | '/agents' | '/payments' | '/approvals' | '/upcoming';
+  label: string;
+  icon: ReactNode;
+};
 
 const iconProps = {
   width: 20,
@@ -47,6 +51,16 @@ const ITEMS: readonly Item[] = [
         <path d="M12 3v4" />
         <path d="M5 8h14v11H5z" />
         <path d="m9 13 2 2 4-4" />
+      </svg>
+    ),
+  },
+  {
+    href: '/upcoming',
+    label: 'Upcoming',
+    icon: (
+      <svg {...iconProps}>
+        <rect x="4" y="5" width="16" height="15" rx="2" />
+        <path d="M8 3v4M16 3v4M4 10h16" />
       </svg>
     ),
   },

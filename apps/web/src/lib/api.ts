@@ -13,6 +13,7 @@ import { redirect } from 'next/navigation';
 import { parseApiError, unavailableError } from './api-error.ts';
 import { apiOrigin } from './api-origin.ts';
 import type { MeView } from './me.ts';
+import type { UpcomingView } from './upcoming.ts';
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiError };
 
@@ -77,6 +78,10 @@ export function getMe(): Promise<ApiResult<MeView>> {
 
 export function listCategories(): Promise<ApiResult<{ items: string[] }>> {
   return apiGet('/categories');
+}
+
+export function getUpcoming(): Promise<ApiResult<UpcomingView>> {
+  return apiGet('/upcoming');
 }
 
 export function isPermissionStatus(value: string | undefined): value is PermissionStatus {
