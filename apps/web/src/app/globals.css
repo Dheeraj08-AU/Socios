@@ -300,7 +300,7 @@ a {
   font-size: clamp(2.25rem, 1.2rem + 3.4vw, 4.25rem);
   font-weight: 800;
   letter-spacing: -0.025em;
-  line-height: 1.05;
+  line-height: 1.2;
 }
 
 .gradient-fallback {
@@ -312,6 +312,15 @@ a {
 .hero h1 .gradient-text,
 .hero h1 .gradient-fallback {
   white-space: nowrap;
+}
+
+/* background-clip: text only paints inside the element's box. A line-height near 1
+   cuts off descenders such as the y in "your". Extra line box and padding keep them. */
+.hero h1 .gradient-text,
+.hero h1 .gradient-text__inner,
+.hero h1 .gradient-text__content {
+  line-height: 1.25;
+  padding-bottom: 0.08em;
 }
 
 .hero .lead {
