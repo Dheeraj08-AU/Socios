@@ -1,4 +1,13 @@
-import type { AgentView, ApiError, Page, PaymentView, PermissionStatus, PermissionView, RevokeResult } from '#shared';
+import type {
+  AgentView,
+  ApiError,
+  ApprovalView,
+  Page,
+  PaymentView,
+  PermissionStatus,
+  PermissionView,
+  RevokeResult,
+} from '#shared';
 import { agentsPage } from '../fixtures/agents.ts';
 import { notOnAllowListPayment, paymentsPage, untrustedTextPayment } from '../fixtures/payments.ts';
 import { allPermissions } from '../fixtures/permissions.ts';
@@ -10,6 +19,8 @@ const granted: PermissionView[] = [];
 const overrides = new Map<string, PermissionView>();
 const registered: AgentView[] = [];
 const tokenIssued = new Set<string>();
+const paymentOverrides = new Map<string, PaymentView>();
+const resolvedApprovals = new Set<string>();
 
 export { mocksEnabled } from './enabled.ts';
 
@@ -207,7 +218,45 @@ export function mockRevoke(id: string): RevokeResult | { error: ApiError; status
 }
 
 function allMockPayments(): PaymentView[] {
-  return [...paymentsPage.items, untrustedTextPayment, notOnAllowListPayment];
+  return [...paymentsPage.items, untrustedTextPayment, notOnAllowListPayment].map(
+    (payment) => paymentOverrides.get(payment.id) ?? payment,
+  );
+}
+
+function approvalFrom(payment: PaymentView): ApprovalView {
+  return {
+    id: payment.id,
+    payment,
+    expiresAt: '2026-12-18T09:00:00.000Z',
+    challenge: 'mock-challenge',
+  };
+}
+
+export function mockApprovals(): Page<ApprovalView> {
+  const items = allMockPayments()
+    .filter((payment) => payment.state === 'PENDING_APPROVAL' && !resolvedApprovals.has(payment.id))
+    .map(approvalFrom);
+  return { items, nextCursor: null };
+}
+
+export function mockApproval(id: string): ApprovalView | undefined {
+  return mockApprovals().items.find((approval) => approval.id === id);
+}
+
+export function mockResolveApproval(
+  id: string,
+  decision: 'approve' | 'reject',
+): PaymentView | { error: ApiError; status: number } {
+  const approval = mockApproval(id);
+  if (!approval) return { error: errors.NOT_FOUND, status: 404 };
+  const payment: PaymentView = {
+    ...approval.payment,
+    state: decision === 'approve' ? 'AUTHORIZED' : 'CANCELLED',
+    approval: decision === 'approve' ? 'approved' : 'rejected',
+  };
+  paymentOverrides.set(id, payment);
+  resolvedApprovals.add(id);
+  return payment;
 }
 
 export function mockPayments(): Page<PaymentView> {
