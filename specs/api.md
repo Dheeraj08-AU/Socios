@@ -19,6 +19,8 @@ Version 0.1 (draft) · JSON over HTTPS, base `/v1`. Schemas are defined once in 
 
 Agents have no tool to approve, change permissions, lift a stop or reach Hindsight directly.
 
+The MCP server (`apps/mcp`, `npm run mcp:start`) holds one agent token (`HIAB_AGENT_TOKEN`) and the API address (`HIAB_API_URL`, https unless local). `request_payment` takes an optional `idempotencyKey`, makes one if omitted, and returns it; when HIAB cannot be reached it says the outcome is unknown and names the key to retry with. API errors come back as tool errors (`CODE: message`).
+
 ```json
 {
   "merchant": { "ref": "freshmart", "name": "FreshMart" },

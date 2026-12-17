@@ -57,6 +57,7 @@ Updated after each module. Nothing here blocks building the next module.
 | D-24 | Risky actions are confirmed through one route, `POST /auth/confirm/options`, whose answer is bound to the person, action, target and exact body. B's screens must add this step (they currently skip it, as their mocks do) | One pattern for every risky action; an answer cannot be reused for other content |
 | D-25 | Unexpected server errors return `503 UNAVAILABLE` ("nothing was changed"); every route runs in one transaction, so this is true | The error list has no 500, and no internal detail reaches the caller |
 | D-26 | Agents may cancel their own unsent requests (`CANCELLED_BY_AGENT`); the person can disable an agent without a passkey | Both only take power away |
+| D-27 | The MCP server makes an idempotency key when the agent gives none, and returns it | Agents often omit it; returning it still allows a safe retry |
 
 ## Not done yet
 

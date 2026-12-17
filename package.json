@@ -16,7 +16,8 @@
     "#identity/testing": "./packages/identity/test/authenticator.ts",
     "#policy": "./packages/policy/src/index.ts",
     "#evidence": "./packages/evidence/src/index.ts",
-    "#api": "./apps/api/src/index.ts"
+    "#api": "./apps/api/src/index.ts",
+    "#mcp": "./apps/mcp/src/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && next typegen apps/web && tsc -p apps/web/tsconfig.json",
@@ -26,6 +27,7 @@
     "db:migrate": "node packages/db/src/cli-migrate.ts",
     "crypto:keygen": "node packages/crypto/src/cli-keygen.ts",
     "api:start": "node --env-file-if-exists=.env apps/api/src/server.ts",
+    "mcp:start": "node apps/mcp/src/main.ts",
     "web:dev": "next dev apps/web",
     "web:build": "next build apps/web",
     "web:start": "next start apps/web"
