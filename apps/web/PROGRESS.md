@@ -14,6 +14,7 @@ Person B's tracking list. Screen rules are in [specs/web.md](../../specs/web.md)
 | [#7](https://github.com/Dheeraj08-AU/Socios/pull/7) | Responsive layout and ShapeGrid | Merged |
 | [#9](https://github.com/Dheeraj08-AU/Socios/pull/9) | Agents and permissions list screens | Open |
 | [#10](https://github.com/Dheeraj08-AU/Socios/pull/10) | Grant form, merchant search and review | Open |
+| [#11](https://github.com/Dheeraj08-AU/Socios/pull/11) | Permission change and revoke | Open |
 
 ## Phase 1
 
@@ -22,7 +23,7 @@ Person B's tracking list. Screen rules are in [specs/web.md](../../specs/web.md)
 - [x] Content security policy and security headers
 - [x] Typed fixtures for every view, payment state and error code
 - [x] Agents list, with each agent's active permissions
-- [ ] Agent registration and token issue
+- [x] Agent registration and token issue
 - [x] Permissions list with Active, Expired and Revoked tabs
 - [x] Permission detail (read-only view)
 - [x] Grant form, merchant search and review

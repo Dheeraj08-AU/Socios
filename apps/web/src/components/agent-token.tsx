@@ -1,0 +1,73 @@
+'use client';
+
+import type { ApiError } from '#shared';
+import { useState } from 'react';
+import { LocalTime } from './local-time.tsx';
+
+export function AgentToken({
+  agentId,
+  createdAt,
+  disabled,
+  hasActiveToken,
+}: {
+  agentId: string;
+  createdAt: string;
+  disabled: boolean;
+  hasActiveToken: boolean;
+}) {
+  const [token, setToken] = useState<string | null>(null);
+  const [issued, setIssued] = useState(hasActiveToken);
+  const [copied, setCopied] = useState(false);
+  const [error, setError] = useState('');
+
+  async function issue() {
+    setError('');
+    setCopied(false);
+    const response = await fetch(`/v1/agents/${agentId}/token`, { method: 'POST' });
+    const body: unknown = await response.json();
+    if (!response.ok) {
+      setError((body as ApiError).error.message);
+      return;
+    }
+    setToken((body as { token: string }).token);
+    setIssued(true);
+  }
+
+  async function copy() {
+    if (!token) return;
+    await navigator.clipboard.writeText(token);
+    setCopied(true);
+  }
+
+  return (
+    <div className="token-box">
+      <p className="muted">
+        Registered <LocalTime iso={createdAt} />
+        {issued ? ' · Has an active token' : ' · No active token'}
+      </p>
+      {disabled ? null : error ? (
+        <p className="notice" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {disabled ? null : token ? (
+        <>
+          <p>Copy this token now. It will not be shown again, and this app does not keep it.</p>
+          <p>
+            <code>{token}</code>
+          </p>
+          <button type="button" className="button button-secondary" onClick={() => void copy()}>
+            {copied ? 'Copied' : 'Copy token'}
+          </button>
+        </>
+      ) : (
+        <>
+          <button type="button" className="button button-secondary" onClick={() => void issue()}>
+            Issue token
+          </button>
+          <p className="muted">The real issue asks for your passkey. This development mock skips that step.</p>
+        </>
+      )}
+    </div>
+  );
+}

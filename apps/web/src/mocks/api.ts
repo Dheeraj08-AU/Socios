@@ -7,14 +7,71 @@ import { mockMerchant } from './merchants.ts';
 
 const granted: PermissionView[] = [];
 const overrides = new Map<string, PermissionView>();
+const registered: AgentView[] = [];
+const tokenIssued = new Set<string>();
 
 /** Development stand-in for A's API. Removed once the real `/v1` routes exist. */
 export function mocksEnabled(): boolean {
   return process.env.HIAB_WEB_MOCKS === '1' || process.env.NODE_ENV !== 'production';
 }
 
+function allMockAgents(): AgentView[] {
+  return [...agentsPage.items, ...registered].map((agent) =>
+    tokenIssued.has(agent.id) ? { ...agent, hasActiveToken: true } : agent,
+  );
+}
+
 export function mockAgents(): Page<AgentView> {
-  return agentsPage;
+  return { items: allMockAgents(), nextCursor: null };
+}
+
+export function mockRegisterAgent(name: string): AgentView | { error: ApiError } {
+  const trimmed = name.trim();
+  if (trimmed.length < 1 || trimmed.length > 80) {
+    return {
+      error: {
+        error: {
+          code: 'INVALID_INPUT',
+          message: 'Enter an agent name of 1 to 80 characters',
+          requestId: 'req_fixture_invalid_input',
+        },
+      },
+    };
+  }
+  const agent: AgentView = {
+    id: `0193f5a0-0000-7000-8000-${String(registered.length + 101).padStart(12, '0')}`,
+    name: trimmed,
+    status: 'active',
+    createdAt: new Date().toISOString().replace(/\.\d{3}Z$/, '.000Z'),
+    hasActiveToken: false,
+  };
+  registered.push(agent);
+  return agent;
+}
+
+export function mockIssueToken(id: string): { token: string } | { error: ApiError; status: number } {
+  const agent = allMockAgents().find((item) => item.id === id);
+  if (!agent) {
+    return {
+      error: {
+        error: { code: 'NOT_FOUND', message: 'Agent not found', requestId: 'req_fixture_not_found' },
+      },
+      status: 404,
+    };
+  }
+  if (agent.status !== 'active') {
+    return {
+      error: {
+        error: { code: 'STATE_CONFLICT', message: 'This agent is disabled', requestId: 'req_fixture_state_conflict' },
+      },
+      status: 409,
+    };
+  }
+  tokenIssued.add(id);
+  const bytes = new Uint8Array(24);
+  crypto.getRandomValues(bytes);
+  const token = `hiab_${btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')}`;
+  return { token };
 }
 
 function allMockPermissions(): PermissionView[] {
@@ -34,7 +91,7 @@ export function mockPermission(id: string): PermissionView | undefined {
 }
 
 export function mockGrant(body: GrantRequest): PermissionView | { error: ApiError } {
-  if (!agentsPage.items.some((agent) => agent.id === body.agentId && agent.status === 'active')) {
+  if (!allMockAgents().some((agent) => agent.id === body.agentId && agent.status === 'active')) {
     return { error: errors.INVALID_INPUT };
   }
   if (body.merchants.mode === 'allow') {
@@ -124,7 +181,7 @@ export function mockRevoke(id: string): RevokeResult | { error: ApiError; status
   const current = mockPermission(id);
   if (!current) return { error: errors.NOT_FOUND, status: 404 };
   if (current.status !== 'active') return { error: errors.STATE_CONFLICT, status: 409 };
-  const agent = agentsPage.items.find((item) => item.id === current.agentId);
+  const agent = allMockAgents().find((item) => item.id === current.agentId);
   if (!agent) return { error: errors.NOT_FOUND, status: 404 };
   const permission: PermissionView = {
     id: current.id,

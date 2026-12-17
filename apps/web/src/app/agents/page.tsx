@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { AgentRegister } from '../../components/agent-register.tsx';
+import { AgentToken } from '../../components/agent-token.tsx';
 import { ApiErrorView } from '../../components/api-error.tsx';
-import { LocalTime } from '../../components/local-time.tsx';
 import { listAgents, listPermissions } from '../../lib/api.ts';
 
 export const metadata: Metadata = { title: 'Agents' };
@@ -17,6 +18,7 @@ export default async function AgentsPage() {
         <h1>Agents</h1>
         <p className="lead">Each agent that may ask to spend, and the permissions it holds.</p>
       </header>
+      <AgentRegister />
       {agents.data.items.length === 0 ? (
         <p className="notice">No agents yet.</p>
       ) : (
@@ -29,10 +31,12 @@ export default async function AgentsPage() {
                   <h2>{agent.name}</h2>
                   <p className="status">{agent.status}</p>
                 </div>
-                <p className="muted">
-                  Registered <LocalTime iso={agent.createdAt} />
-                  {agent.hasActiveToken ? ' · Has an active token' : ' · No active token'}
-                </p>
+                <AgentToken
+                  agentId={agent.id}
+                  createdAt={agent.createdAt}
+                  disabled={agent.status !== 'active'}
+                  hasActiveToken={agent.hasActiveToken}
+                />
                 {held.length === 0 ? (
                   <p>No active permissions.</p>
                 ) : (
