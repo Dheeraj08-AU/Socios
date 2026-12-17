@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ApiErrorView } from '../../../components/api-error.tsx';
+import { PermissionActions } from '../../../components/permission-actions.tsx';
 import { allowanceText } from '../../../components/permission-summary.tsx';
 import { getPermission, listAgents } from '../../../lib/api.ts';
 import { formatMoney, formatWhen } from '../../../lib/format.ts';
@@ -76,7 +77,11 @@ export default async function PermissionDetailPage({ params }: { params: Promise
           <dd>{view.strictMetadata ? 'On. Unconfirmed merchants and categories are denied.' : 'Off. Unconfirmed merchants and categories ask you first.'}</dd>
         </div>
       </dl>
-      {readOnly ? <p className="notice">This permission is {view.status} and cannot be changed.</p> : null}
+      {readOnly ? (
+        <p className="notice">This permission is {view.status} and cannot be changed.</p>
+      ) : (
+        <PermissionActions permissionId={view.id} />
+      )}
     </>
   );
 }
