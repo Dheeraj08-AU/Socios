@@ -1,0 +1,45 @@
+# Web app progress
+
+Person B's tracking list. Screen rules are in [specs/web.md](../../specs/web.md). Updated 17 December 2026.
+
+## Pull requests
+
+| PR | What | Status |
+|---|---|---|
+| [#1](https://github.com/Dheeraj08-AU/Socios/pull/1) | Phase 1 screen specification | Merged |
+| [#3](https://github.com/Dheeraj08-AU/Socios/pull/3) | Typed fixtures | Merged |
+| [#4](https://github.com/Dheeraj08-AU/Socios/pull/4) | Spec aligned with the contract | Merged |
+| [#5](https://github.com/Dheeraj08-AU/Socios/pull/5) | App shell, PWA manifest, CSP | Merged |
+| [#6](https://github.com/Dheeraj08-AU/Socios/pull/6) | React Bits home effects | Merged |
+| [#7](https://github.com/Dheeraj08-AU/Socios/pull/7) | Responsive layout and ShapeGrid | Merged |
+
+## Phase 1
+
+- [x] App shell, navigation, light and dark mode
+- [x] Installable PWA manifest and icon
+- [x] Content security policy and security headers
+- [x] Typed fixtures for every view, payment state and error code
+- [x] Agents list, with each agent's active permissions
+- [ ] Agent registration and token issue
+- [x] Permissions list with Active, Expired and Revoked tabs
+- [x] Permission detail (read-only view)
+- [ ] Grant form, merchant search, review, change and revoke
+- [x] Home shows the active permissions summary
+- [ ] Passkey sign-in and sign-out
+- [ ] Account menu (needs A's `GET /me` type)
+- [ ] T-01 Playwright test against mocks
+
+## Waiting on A
+
+- [ ] Real `/v1` API. Until then the screens read a development mock built from the fixtures.
+- [ ] `GET /me` response type
+- [ ] Trusted merchant list (P-07), needed before an allow list can be granted
+- [ ] Category list confirmation (P-08)
+
+## Later phases
+
+- [ ] Phase 2: payment list and states
+- [ ] Phase 3: approval screen and notifications
+- [ ] Phase 4: stop button and in-flight payments
+- [ ] Phase 5: history, upcoming, alerts, cases, ask box
+- [ ] Phase 6: usability and accessibility review
