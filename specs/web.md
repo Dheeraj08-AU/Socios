@@ -35,13 +35,13 @@ The app shell has a persistent header with the account menu. The stop button joi
 
 ### 3.2 Agents
 
-- List from `GET /agents`: name, registration date, whether it has a token.
+- List from `GET /agents` (Phase 1 on the server; A is adding its response type): name, registration date, whether it has a token, and its active permissions.
 - Register an agent (`POST /agents`). Issuing a token (`POST /agents/{id}/token`) needs a fresh passkey; the token is shown once with a copy button and never stored by the web app.
 - Needed in Phase 1 because a permission is always granted to one agent (FR-001).
 
 ### 3.3 Permissions list (FR-007)
 
-- `GET /permissions`, cursor-paged. Tabs: **Active**, **Expired**, **Revoked**.
+- `GET /permissions`, cursor-paged, with a status filter for the tabs (A is adding it). Tabs: **Active**, **Expired**, **Revoked**.
 - Each row: agent, per-payment max, period limit and period, **remaining allowance** (only when `periodLimit` is set), valid until, version.
 - Empty state on each tab, with a link to grant from the Active tab.
 
@@ -52,23 +52,27 @@ Fields map one-to-one to `PermissionView`:
 | Field | Input | Rule shown to the person |
 |---|---|---|
 | Agent | Select from `/agents` | Required |
-| Per-payment maximum | Amount and currency | Required, above zero |
+| Per-payment maximum | Amount in INR (the only currency in the first version) | Required, above zero |
 | Period limit and period | Optional amount; day, week or month | Both or neither |
 | Valid from, valid to | Date and time | `validTo` after `validFrom` |
 | Approval threshold | Amount | Payments above it ask you first |
 | Merchants | Any, allow list or block list | List required unless Any |
 | Categories | Any, allow list or block list | List required unless Any |
+| Time zone | Select, defaults to the browser's | Day, week and month periods start at midnight here |
+| Strict mode | On or off | Requests missing merchant or category details are denied instead of asking you |
+
+Time zone and strict mode are in [data-model.md](data-model.md) (`timezone`, `strict_metadata`) but not yet in `PermissionView`; A is adding them, and the meaning of strict mode follows A's contract.
 
 Client checks are for convenience only; the server validates everything (FR-035) and its `400` messages are shown next to the fields.
 
-**Choosing merchants.** Policy matches on the verified `merchant.ref`, never on the display name (FR-005, [security.md](security.md)), so the person never types an ID:
+**Choosing merchants.** Policy matches on `merchant.ref`, never on the display name (FR-005, [security.md](security.md)), so the person never types an ID. Merchant names and refs in payment requests come from the agent, so they are never treated as verified: a tricked agent could send "FreshMart" with another shop's ref.
 
 - A search box looks up merchants by name and shows each result as name plus ref, for example "FreshMart · `freshmart`". Picking one stores the ref; the list shows both.
-- Sources, in order: merchants already seen in this person's payment requests, then the provider's merchant directory where the provider has one.
-- A merchant that cannot be found cannot be added to an allow list. A block list may hold a ref entered by hand, marked "unverified".
+- **Allow list:** only merchants from the trusted merchant list (defined by A) can be added. Results from that list are shown as verified.
+- **Block list:** may also take merchants seen in this person's payment requests. These are labelled "unverified" wherever they appear. Blocking an unverified ref can only narrow what is allowed.
 - Categories come from a fixed list served by the API, not free text.
 
-This needs a lookup route from A, proposed as `GET /merchants?q=` returning `{ ref, name, verified }` (section 8).
+This needs the merchant search and category list routes, which A is adding to [api.md](api.md) (section 8).
 
 ### 3.5 Review before granting (FR-002)
 
@@ -78,9 +82,9 @@ This needs a lookup route from A, proposed as `GET /merchants?q=` returning `{ r
 
 ### 3.6 Permission detail, change and revoke (FR-007, FR-022)
 
-- Shows every term, status, version and remaining allowance.
+- Loads from `GET /permissions/{id}` (A is adding it). Shows every term, status, version and remaining allowance.
 - **Change** opens the form prefilled; saving needs a fresh passkey and calls `POST /permissions/{id}/versions`. The detail page then shows the new version number.
-- **Revoke** asks for confirmation (no passkey, so revoking stays easy), then calls `POST /permissions/{id}/revoke`. The permission moves to the Revoked tab and offers no actions.
+- **Revoke** asks for confirmation (no passkey, so revoking stays easy), then calls `POST /permissions/{id}/revoke`. The response has the updated permission, the agent and any outstanding payments; the page lists those payments and their states (FR-022). The permission moves to the Revoked tab and offers no actions.
 - Expired and revoked permissions are read-only.
 
 ## 4. States and errors
@@ -109,33 +113,49 @@ Every error view shows the `requestId` in small text for support.
 ## 6. End-to-end test T-01 (Playwright)
 
 1. Register a passkey with a virtual authenticator and sign in.
-2. Register two agents and issue a token for each.
+2. Register two agents.
 3. Grant a permission to the first agent with a period limit, merchant allow list and approval threshold; the review screen shows all terms.
 4. The permission appears under Active with the full allowance remaining.
-5. Using the second agent's token: `GET /agent/scope` lists no permission, and a `POST /agent/payments` that the first agent's permission would allow returns `DENIED` with a reason. The first agent's remaining allowance is unchanged (FR-001).
+5. The permission belongs to the first agent only: its detail page names the first agent, the agents list shows it under the first agent, and the second agent has no permissions (FR-001).
 6. Change the per-payment maximum; the detail page shows version 2 and the new value.
-7. Revoke it; it appears under Revoked with no actions, and the same request from the first agent is now `DENIED`.
+7. Revoke it; it appears under Revoked with no actions.
 
 Runs first against mocks, then against A's API at the Phase 1 checkpoint.
+
+**Added in Phase 2**, when A's agent payment routes exist:
+
+- With the second agent's token, a payment the first agent's permission would allow returns `DENIED` with a reason, and the first agent's remaining allowance is unchanged.
+- After revoke, the same payment from the first agent returns `DENIED`.
 
 ## 7. Later phases (outline)
 
 | Phase | Screens | Data |
 |---|---|---|
-| 2 | Payment list and states | `PaymentView` |
+| 2 | Payment list and states; T-01 agent payment checks (section 6) | `PaymentView` |
 | 3 | Approval request, approve with a fresh passkey, reject without one, notification | `ApprovalView`, `NotificationView` |
 | 4 | Stop button, in-flight list, reactivation with passkey | `StopView` |
 | 5 | History with reasons, upcoming and recurring, alerts, cases, ask box, AI summary label, memory on/off | `PaymentView`, `RecurringView`, `CaseView`, `AskResponse` |
 | 6 | Usability and accessibility review | — |
 
-## 8. Open questions for A
+## 8. Decisions and open items with A
 
-- Passkey approach: library, how the fresh assertion is sent with grant, change and approve, and session handling (slice 0).
-- `POST /permissions/{id}/revoke` response: does it list affected agents and outstanding authorizations (FR-022)?
-- Supported currencies for the first version (INR only?).
-- Is `GET /agents` part of Phase 1 on the server?
-- Merchant lookup `GET /merchants?q=` and a category list endpoint (section 3.4).
-- Is the API on the same origin as the web app? This sets `connect-src` (section 9).
+Agreed on [PR #1](https://github.com/Dheeraj08-AU/Socios/pull/1):
+
+| Topic | Decision |
+|---|---|
+| Passkeys | SimpleWebAuthn, a secure session cookie, and a fresh challenge tied to each action |
+| Revoke response | The updated permission, the agent and any outstanding payments |
+| Currency | INR only in the first version |
+| `GET /agents` | Part of Phase 1 |
+| API origin | Same origin as the web app |
+
+A is adding to the contract ([api.md](api.md), [integration.md](integration.md)):
+
+- `timezone` and strict mode in `PermissionView` (section 3.4).
+- `GET /permissions/{id}` and a status filter on `GET /permissions` (sections 3.3, 3.6).
+- A response type for the agents list (section 3.2).
+- Merchant search, the trusted merchant list behind it, and the category list (section 3.4).
+- The CSP report endpoint `/v1/csp-reports` (section 9).
 
 ## 9. Browser security
 
@@ -160,13 +180,20 @@ form-action 'self';
 frame-ancestors 'none';
 require-trusted-types-for 'script';
 upgrade-insecure-requests;
-report-to csp
+report-to csp;
+report-uri /v1/csp-reports
+```
+
+Sent with it, so the `csp` name resolves:
+
+```text
+Reporting-Endpoints: csp="/v1/csp-reports"
 ```
 
 - No `unsafe-inline` or `unsafe-eval` outside local development. Next.js scripts and styles carry the nonce.
-- `connect-src 'self'` assumes the API is served under `/v1` on the same origin. If not, add only the API origin.
+- `connect-src 'self'` works because the API is served under `/v1` on the same origin (section 8).
 - No third-party scripts, fonts, analytics or iframes in the first version, so no other origins are allowed.
-- Violations go to a `csp` reporting endpoint (A's API). New policy changes ship as `Content-Security-Policy-Report-Only` first, then enforce.
+- Violations go to `/v1/csp-reports` on A's API. `report-uri` covers browsers without `report-to` support; browsers that support both use `report-to`. New policy changes ship as `Content-Security-Policy-Report-Only` first, then enforce.
 - A Playwright check fails the build if the header is missing or loses a directive.
 
 ### Other headers
