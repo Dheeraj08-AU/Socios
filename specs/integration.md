@@ -1,0 +1,138 @@
+# HIAB — Integration Contract
+
+Version 0.1 (draft) · 17 December 2026 · The boundaries between Persons A, B and C ([../WORKPLAN.md](../WORKPLAN.md)). The code version lives in `packages/shared`; change this file and that package together.
+
+**A** = control and security backend · **B** = frontend · **C** = payments backend and Hindsight
+
+## 1. Who owns what
+
+| Folder | Owner | Exposes to others |
+|---|---|---|
+| `packages/shared` | A and C together | Types, Zod schemas, event names |
+| `packages/db` | A | Schema, migrations, `withTx`, `outbox.add` |
+| `packages/policy` | A | `evaluate`, reservation and stop functions |
+| `packages/crypto` | A | Field encryption, evidence signing |
+| `apps/api` | A | Server, sessions, registers C's route plugins |
+| `apps/mcp` | A | Agent tools |
+| `packages/providers` | C | Payment service, adapters, simulator, payment route plugin |
+| `packages/memory` | C | `Memory` interface, memory route plugin |
+| `apps/worker` | C | Runs all jobs, including functions A exports |
+| `apps/web` | B | Screens, service worker |
+
+No package imports from `apps/`. Only `packages/memory` imports the Hindsight client.
+
+## 2. Shared types
+
+```ts
+type Money = { value: number; currency: string };          // integer minor units, ISO 4217
+type PaymentState =
+  | 'DENIED' | 'PENDING_APPROVAL' | 'AUTHORIZED' | 'CANCELLED'          // written by A
+  | 'SUBMITTING' | 'SUCCEEDED' | 'FAILED' | 'UNKNOWN' | 'NEEDS_REVIEW'  // written by C
+  | 'REFUND_PENDING' | 'REFUNDED';                                      // written by C
+type Reason = { code: string; message: string };
+type PaymentIntent = {
+  merchant: { ref: string; name: string }; category?: string;
+  amount: Money; purpose: string;
+};
+```
+
+`AUTHORIZED → CANCELLED` is A's (stop, revoke, expiry). Both sides change state only through `transition(tx, paymentId, from, to)` in `packages/db`, which rejects a stale `from`.
+
+## 3. Function contracts
+
+```ts
+// A provides, C calls
+assertNotStopped(tx, personId, agentId): Promise<void>;   // takes the share lock
+recheck(tx, paymentId): Promise<{ ok: boolean; reasons: Reason[] }>;
+settle(tx, paymentId): Promise<void>;                     // reservation → SETTLED
+release(tx, paymentId): Promise<void>;                    // reservation → RELEASED
+expireApprovals(): Promise<number>;                       // C's worker schedules it
+encryptField(plain: string): Promise<Buffer>;
+decryptField(data: Buffer): Promise<string>;
+audit(tx, entry: { personId: string; actor: string; action: string; subject: string; data?: unknown }): Promise<void>;
+
+// C provides, A calls
+interface Memory {
+  recallContext(personId: string, query: string): Promise<{ available: boolean; items: string[] }>;
+  unusualHint(personId: string, intent: PaymentIntent): Promise<boolean>;  // false on error or timeout
+}
+```
+
+`settle` and `release` are safe to call twice. No `Memory` call happens inside a database transaction.
+
+## 4. Events (database outbox)
+
+Written in the same transaction as the change. Delivery is at-least-once, so consumers deduplicate on `dedupeKey`.
+
+```ts
+type Event<T> = { kind: string; dedupeKey: string; personId: string; at: string; data: T };
+```
+
+| Kind | Producer | Consumer | Data |
+|---|---|---|---|
+| `payment.authorized` | A | C: submit | `paymentId` |
+| `payment.decided` | A | C: notify, remember | `paymentId, state, reasons` |
+| `approval.requested` | A | C: notify | `approvalId, paymentId, expiresAt` |
+| `approval.resolved` | A | C: remember | `approvalId, paymentId, result` |
+| `stop.activated` | A | C: handle in-flight and recurring | `agentId?` |
+| `permission.changed` | A | C: remember | `permissionId, version` |
+| `payment.outcome` | C | C: notify, remember | `paymentId, state` |
+| `case.opened` | C | C: notify | `caseId, paymentId?` |
+| `account.closed` | A | C: delete memory | — |
+
+Events carry IDs, not sensitive data.
+
+## 5. HTTP contract (what B builds against)
+
+Paths and errors are in [api.md](api.md). Lists return `{ items, nextCursor }`.
+
+```ts
+type PaymentView = {
+  id: string; agentName: string; merchantName: string; category?: string;
+  amount: Money; purpose: string; state: PaymentState; reasons: Reason[];
+  createdAt: string; permissionId?: string; approval?: 'auto' | 'approved' | 'rejected' | 'expired';
+};
+type ApprovalView = { id: string; payment: PaymentView; expiresAt: string; challenge: string };
+type PermissionView = {
+  id: string; agentId: string; status: 'active' | 'expired' | 'revoked'; version: number;
+  perPaymentMax: Money; periodLimit?: Money; remaining?: Money; period?: 'day' | 'week' | 'month';
+  validFrom: string; validTo: string; approvalThreshold: Money;
+  merchants: { mode: 'allow' | 'block' | 'any'; list: string[] };
+  categories: { mode: 'allow' | 'block' | 'any'; list: string[] };
+};
+type StopView = { stopped: boolean; agentId?: string; inFlight: PaymentView[]; recurring: RecurringView[] };
+type RecurringView = {
+  id: string; merchantName: string; amount?: Money; frequency?: string; nextChargeAt?: string;
+  status: string; cancellationStatus: 'none' | 'requested' | 'confirmed' | 'manual_action_needed';
+};
+type CaseView = { id: string; kind: string; status: 'open' | 'investigating' | 'resolved'; payment?: PaymentView; openedAt: string };
+type NotificationView = { id: string; title: string; body: string; link: string; readAt?: string; createdAt: string };
+type AskResponse = { available: boolean; answer?: string; records: PaymentView[] };
+```
+
+The first version polls approvals and notifications every 5 seconds while the app is open; web push covers a closed app.
+
+## 6. Notifications
+
+C's worker decides who is told, stores the notification and sends web push and email. B owns the service worker, permission prompt, pop-up and notification list.
+
+## 7. Working against stubs
+
+| Who waits | Uses until the real part exists |
+|---|---|
+| A | `Memory` stub returning `{ available: false, items: [] }` and `false` |
+| B | Mock server generated from the OpenAPI file, with fixtures for every state |
+| C | Seeded `AUTHORIZED` payments and A's function stubs |
+
+## 8. Integration checkpoints
+
+At the end of each phase in [../WORKPLAN.md](../WORKPLAN.md), replace that phase's stubs and run its scenarios together. A phase is not done while a stub from it remains.
+
+| Phase | Must work end to end |
+|---|---|
+| 1 | Sign in, grant a permission, see it |
+| 2 | Agent request → decision → simulator → listed with correct state |
+| 3 | Approval requested, notified, approved, evidence verified |
+| 4 | Stop during a slow payment shows it in flight; restart recovers it |
+| 5 | Unknown charge → alert → case; ask returns an answer with records |
+| 6 | All scenarios with Hindsight both on and off |
