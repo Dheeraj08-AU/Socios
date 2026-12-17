@@ -1,37 +1,24 @@
 import type { AgentView, ApiError, Page, PermissionStatus, PermissionView } from '#shared';
 import { headers } from 'next/headers';
+import { parseApiError, unavailableError } from './api-error.ts';
+import { apiOrigin } from './api-origin.ts';
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiError };
 
 async function apiGet<T>(path: string): Promise<ApiResult<T>> {
+  const origin = apiOrigin();
+  if (!origin) return { ok: false, error: unavailableError() };
   const requestHeaders = await headers();
-  const host = requestHeaders.get('host');
-  if (!host) {
-    return {
-      ok: false,
-      error: { error: { code: 'UNAVAILABLE', message: 'Cannot reach the API', requestId: 'local' } },
-    };
-  }
-  const proto = requestHeaders.get('x-forwarded-proto') ?? 'http';
   try {
-    const response = await fetch(`${proto}://${host}/v1${path}`, {
+    const response = await fetch(`${origin}/v1${path}`, {
       cache: 'no-store',
       headers: { cookie: requestHeaders.get('cookie') ?? '' },
     });
     const body: unknown = await response.json();
-    if (!response.ok) return { ok: false, error: body as ApiError };
+    if (!response.ok) return { ok: false, error: parseApiError(body) };
     return { ok: true, data: body as T };
   } catch {
-    return {
-      ok: false,
-      error: {
-        error: {
-          code: 'UNAVAILABLE',
-          message: 'Cannot reach the API',
-          requestId: 'local',
-        },
-      },
-    };
+    return { ok: false, error: unavailableError() };
   }
 }
 

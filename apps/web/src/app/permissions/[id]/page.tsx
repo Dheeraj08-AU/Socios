@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import { ApiErrorView } from '../../../components/api-error.tsx';
 import { allowanceText } from '../../../components/permission-summary.tsx';
 import { getPermission, listAgents } from '../../../lib/api.ts';
@@ -16,7 +17,10 @@ function ruleText(mode: 'any' | 'allow' | 'block', list: string[], noun: string)
 export default async function PermissionDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const [permission, agents] = await Promise.all([getPermission(id), listAgents()]);
-  if (!permission.ok) return <ApiErrorView error={permission.error} />;
+  if (!permission.ok) {
+    if (permission.error.error.code === 'NOT_FOUND') notFound();
+    return <ApiErrorView error={permission.error} />;
+  }
   if (!agents.ok) return <ApiErrorView error={agents.error} />;
 
   const view = permission.data;
