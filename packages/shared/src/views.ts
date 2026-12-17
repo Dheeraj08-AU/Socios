@@ -6,6 +6,19 @@ import type { PaymentState } from './states.ts';
 
 export type Page<T> = { items: T[]; nextCursor: string | null };
 
+/** `error.code` values (specs/api.md, Errors). Timestamps in every view are UTC ISO 8601 with `Z`. */
+export const API_ERROR_CODES = {
+  400: ['INVALID_INPUT'],
+  401: ['UNAUTHENTICATED'],
+  403: ['FORBIDDEN'],
+  404: ['NOT_FOUND'],
+  409: ['IDEMPOTENCY_CONFLICT', 'STATE_CONFLICT'],
+  429: ['RATE_LIMITED'],
+  503: ['UNAVAILABLE'],
+} as const;
+
+export type ApiErrorCode = (typeof API_ERROR_CODES)[keyof typeof API_ERROR_CODES][number];
+
 export type ApiError = { error: { code: string; message: string; requestId: string } };
 
 export type PaymentView = {
@@ -40,6 +53,7 @@ export type PermissionView = {
   strictMetadata: boolean;
   perPaymentMax: Money;
   periodLimit?: Money;
+  /** Only for an active permission with a period limit. */
   remaining?: Money;
   period?: 'day' | 'week' | 'month';
   validFrom: string;

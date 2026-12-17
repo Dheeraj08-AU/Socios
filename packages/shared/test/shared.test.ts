@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  API_ERROR_CODES,
   CATEGORIES,
   categorySchema,
   merchantSearchQuerySchema,
@@ -149,6 +150,15 @@ describe('list queries and categories', () => {
     for (const q of ['', '   ', 'x'.repeat(101), 'a\u202Eb']) {
       expect(merchantSearchQuerySchema.safeParse({ q }).success).toBe(false);
     }
+  });
+});
+
+describe('API error codes', () => {
+  it('gives every status at least one unique code', () => {
+    const codes = Object.values(API_ERROR_CODES).flat();
+    expect(codes.length).toBeGreaterThanOrEqual(Object.keys(API_ERROR_CODES).length);
+    expect(new Set(codes).size).toBe(codes.length);
+    for (const code of codes) expect(code).toMatch(/^[A-Z_]+$/);
   });
 });
 

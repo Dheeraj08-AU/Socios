@@ -23,7 +23,8 @@ Updated after each module. Nothing here blocks building the next module.
 | D-02 | Lowering a budget below what is already used is allowed; further spending is blocked | A plain database check would refuse the lower limit |
 | D-03 | `transition` takes a fourth argument saying who made the change; C must use it | Needed for the payment history |
 | D-04 | One root `package.json` with `#shared` and `#db` imports instead of npm workspaces | The `D:` drive is FAT32, which cannot hold workspace links |
-| D-05 | A merchant not on the trusted list needs your approval (denied if strict) when a merchant or category rule applies | The agent's claim alone cannot satisfy a rule. With no rule, the normal limits apply |
+| D-05 | A merchant not on an allow list is denied. An unverified merchant under a block list or category rule needs your approval (denied if strict) | Allow lists hold only trusted merchants, so nothing else can match. A block or category rule can be dodged by claiming a different ref or category. With no rule, the normal limits apply |
+| D-06 | API error codes: `INVALID_INPUT`, `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `IDEMPOTENCY_CONFLICT`, `STATE_CONFLICT`, `RATE_LIMITED`, `UNAVAILABLE` | Proposed by B; `IDEMPOTENCY_CONFLICT` added because 409 covers two cases |
 
 ## Not done yet
 

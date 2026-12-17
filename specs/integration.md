@@ -117,7 +117,7 @@ type NotificationView = { id: string; title: string; body: string; link: string;
 type AskResponse = { available: boolean; answer?: string; records: PaymentView[] };
 ```
 
-Categories are a fixed list (`CATEGORIES` in `#shared`). The API is served under `/v1` on the same origin as the web app.
+Categories are a fixed list (`CATEGORIES` in `#shared`). Timestamps are UTC with a `Z` suffix; `remaining` is sent only for an active permission with a period limit ([api.md](api.md) Formats). `RevokeResult.outstanding` lists payments already sent to the provider (`SUBMITTING`, `UNKNOWN`, `NEEDS_REVIEW`); unsent ones are cancelled by the revoke. The API is served under `/v1` on the same origin as the web app.
 
 The first version polls approvals and notifications every 5 seconds while the app is open; web push covers a closed app.
 
