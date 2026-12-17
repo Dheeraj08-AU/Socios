@@ -28,6 +28,28 @@ export const passkeys = pgTable('passkeys', {
   credentialId: text('credential_id').notNull(),
   publicKey: bytea('public_key').notNull(),
   counter: bigint('counter', { mode: 'number' }).notNull().default(0),
+  transports: text('transports').array().notNull().default([]),
+  lastUsedAt: time('last_used_at'),
+});
+
+export const sessions = pgTable('sessions', {
+  id: id(),
+  createdAt: createdAt(),
+  personId: uuid('person_id').notNull(),
+  tokenHash: bytea('token_hash').notNull(),
+  expiresAt: time('expires_at').notNull(),
+  revokedAt: time('revoked_at'),
+});
+
+export const passkeyChallenges = pgTable('passkey_challenges', {
+  id: id(),
+  createdAt: createdAt(),
+  challenge: text('challenge').notNull(),
+  purpose: text('purpose').notNull(),
+  personId: uuid('person_id'),
+  binding: bytea('binding'),
+  expiresAt: time('expires_at').notNull(),
+  usedAt: time('used_at'),
 });
 
 export const agents = pgTable('agents', {
@@ -251,5 +273,5 @@ export const pushSubscriptions = pgTable('push_subscriptions', {
 export const allTables = [
   persons, passkeys, agents, agentTokens, permissions, permissionVersions, budgetPeriods, payments,
   paymentEvents, reservations, approvals, stopStates, evidence, auditLog, outboxEvents, recurring,
-  cases, notifications, pushSubscriptions, merchants,
+  cases, notifications, pushSubscriptions, merchants, sessions, passkeyChallenges,
 ] as const;
