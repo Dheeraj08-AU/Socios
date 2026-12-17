@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
-import { mockAgents, mockError, mocksEnabled } from '../../../mocks/api.ts';
+import { unavailableError } from '../../../lib/api-error.ts';
+import { loadMocks } from '../../../mocks/enabled.ts';
 
-export function GET() {
-  if (!mocksEnabled()) return NextResponse.json(mockError('UNAVAILABLE'), { status: 503 });
-  return NextResponse.json(mockAgents());
+export async function GET() {
+  const mocks = await loadMocks();
+  if (!mocks) return NextResponse.json(unavailableError(), { status: 503 });
+  return NextResponse.json(mocks.mockAgents());
 }

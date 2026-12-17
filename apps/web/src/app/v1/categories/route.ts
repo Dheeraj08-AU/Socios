@@ -1,8 +1,9 @@
 import { CATEGORIES } from '#shared';
 import { NextResponse } from 'next/server';
-import { mockError, mocksEnabled } from '../../../mocks/api.ts';
+import { unavailableError } from '../../../lib/api-error.ts';
+import { mocksEnabled } from '../../../mocks/enabled.ts';
 
 export function GET() {
-  if (!mocksEnabled()) return NextResponse.json(mockError('UNAVAILABLE'), { status: 503 });
+  if (!mocksEnabled()) return NextResponse.json(unavailableError(), { status: 503 });
   return NextResponse.json({ items: [...CATEGORIES] });
 }

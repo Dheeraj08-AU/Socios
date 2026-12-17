@@ -7,10 +7,7 @@ import { mockMerchant } from './merchants.ts';
 
 const granted: PermissionView[] = [];
 
-/** Development stand-in for A's API. Removed once the real `/v1` routes exist. */
-export function mocksEnabled(): boolean {
-  return process.env.HIAB_WEB_MOCKS === '1' || process.env.NODE_ENV !== 'production';
-}
+export { mocksEnabled } from './enabled.ts';
 
 export function mockAgents(): Page<AgentView> {
   return agentsPage;

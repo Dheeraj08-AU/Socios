@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ApiErrorView } from '../../components/api-error.tsx';
 import { LocalTime } from '../../components/local-time.tsx';
 import { listAgents, listPermissions } from '../../lib/api.ts';
+import { formatMoney } from '../../lib/format.ts';
 
 export const metadata: Metadata = { title: 'Agents' };
 
@@ -39,7 +40,9 @@ export default async function AgentsPage() {
                   <ul className="plain-list">
                     {held.map((permission) => (
                       <li key={permission.id}>
-                        <Link href={`/permissions/${permission.id}`}>Permission version {permission.version}</Link>
+                        <Link href={`/permissions/${permission.id}`}>
+                          Up to {formatMoney(permission.perPaymentMax)} per payment · version {permission.version}
+                        </Link>
                       </li>
                     ))}
                   </ul>
