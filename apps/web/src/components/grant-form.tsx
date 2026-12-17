@@ -3,6 +3,7 @@
 import type { AgentView, MerchantView } from '#shared';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
+import { parseApiError } from '../lib/api-error.ts';
 import { draftParams, draftToRequest, type GrantDraft, type ListMode, type Period } from '../lib/grant.ts';
 
 const MODES: { value: ListMode; label: string }[] = [
@@ -77,8 +78,7 @@ export function GrantForm({
       body: JSON.stringify(checked.request),
     });
     if (!response.ok) {
-      const failure = (await response.json()) as { error: { message: string } };
-      setError(failure.error.message);
+      setError(parseApiError(await response.json()).error.message);
       return;
     }
     router.push(`/permissions/${permissionId}`);

@@ -10,10 +10,7 @@ const overrides = new Map<string, PermissionView>();
 const registered: AgentView[] = [];
 const tokenIssued = new Set<string>();
 
-/** Development stand-in for A's API. Removed once the real `/v1` routes exist. */
-export function mocksEnabled(): boolean {
-  return process.env.HIAB_WEB_MOCKS === '1' || process.env.NODE_ENV !== 'production';
-}
+export { mocksEnabled } from './enabled.ts';
 
 function allMockAgents(): AgentView[] {
   return [...agentsPage.items, ...registered].map((agent) =>

@@ -1,8 +1,9 @@
 'use client';
 
-import type { ApiError, PermissionView } from '#shared';
+import type { PermissionView } from '#shared';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { parseApiError } from '../lib/api-error.ts';
 import type { GrantRequest } from '../lib/grant.ts';
 
 export function GrantButton({ request }: { request: GrantRequest }) {
@@ -21,8 +22,7 @@ export function GrantButton({ request }: { request: GrantRequest }) {
       });
       const body: unknown = await response.json();
       if (!response.ok) {
-        const failure = body as ApiError;
-        setError(failure.error.message);
+        setError(parseApiError(body).error.message);
         return;
       }
       const permission = body as PermissionView;

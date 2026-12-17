@@ -2,17 +2,15 @@ import type { Metadata } from 'next';
 import { ApiErrorView } from '../../../components/api-error.tsx';
 import { GrantForm } from '../../../components/grant-form.tsx';
 import { listAgents } from '../../../lib/api.ts';
+import { apiOrigin } from '../../../lib/api-origin.ts';
 import { draftFromParams } from '../../../lib/grant.ts';
-import { headers } from 'next/headers';
 
 export const metadata: Metadata = { title: 'Grant a permission' };
 
 async function loadCategories(): Promise<string[] | null> {
-  const requestHeaders = await headers();
-  const host = requestHeaders.get('host');
-  if (!host) return null;
-  const proto = requestHeaders.get('x-forwarded-proto') ?? 'http';
-  const response = await fetch(`${proto}://${host}/v1/categories`, { cache: 'no-store' });
+  const origin = apiOrigin();
+  if (!origin) return null;
+  const response = await fetch(`${origin}/v1/categories`, { cache: 'no-store' });
   if (!response.ok) return null;
   const body = (await response.json()) as { items: string[] };
   return body.items;

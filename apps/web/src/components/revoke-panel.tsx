@@ -1,7 +1,8 @@
 'use client';
 
-import type { ApiError, RevokeResult } from '#shared';
+import type { RevokeResult } from '#shared';
 import { useState } from 'react';
+import { parseApiError } from '../lib/api-error.ts';
 import { formatMoney } from '../lib/format.ts';
 
 export function RevokePanel({
@@ -21,7 +22,7 @@ export function RevokePanel({
       const response = await fetch(`/v1/permissions/${permissionId}/revoke`, { method: 'POST' });
       const body: unknown = await response.json();
       if (!response.ok) {
-        setError((body as ApiError).error.message);
+        setError(parseApiError(body).error.message);
         return;
       }
       setResult(body as RevokeResult);
