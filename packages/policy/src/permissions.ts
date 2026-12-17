@@ -12,6 +12,7 @@ import {
   type PermissionView,
   type RevokeResult,
 } from '#shared';
+import { remainingFor } from './budget.ts';
 import { cancelUnsentPayments, IN_FLIGHT_STATES } from './cancel.ts';
 import { currentPermissions, paymentViews, type CurrentPermission } from './views.ts';
 
@@ -101,9 +102,10 @@ async function lockPermission(tx: Tx, personId: string, permissionId: string): P
   return current(tx, personId, permissionId);
 }
 
-/** The view, with `remaining` once the budget module provides it (Module 7). */
-function withRemaining(_db: Db | Tx, permission: CurrentPermission): Promise<PermissionView> {
-  return Promise.resolve(permission.view);
+/** The view, with `remaining` for an active permission with a period limit (specs/api.md, Formats). */
+async function withRemaining(db: Db | Tx, permission: CurrentPermission): Promise<PermissionView> {
+  const remaining = await remainingFor(db, permission);
+  return remaining === undefined ? permission.view : { ...permission.view, remaining };
 }
 
 /** Grants a new permission to one of the person's active agents (FR-002 to FR-006). */
