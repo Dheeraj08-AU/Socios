@@ -1,14 +1,23 @@
 import { expect, test, type Page } from '@playwright/test';
+import { registerWithPasskey } from './passkey.ts';
 
 const firstAgent = 'T-01 first agent';
 const secondAgent = 'T-01 second agent';
 
 test.describe('T-01 permission lifecycle against mocks', () => {
-  test.skip('registers a passkey and signs in', () => {
-    test.info().annotations.push({ type: 'blocked', description: 'Step 1 waits on the sign-in API' });
+  test('registers a passkey and signs in', async ({ page }) => {
+    await registerWithPasskey(page, 'T-01 person', 't01-person@example.com');
+    await expect(page.getByRole('heading', { name: "Your agents' spending, on your terms" })).toBeVisible();
+    await page.getByText('T-01 person').click();
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await expect(page).toHaveURL(/\/signin$/);
+    await page.getByRole('button', { name: 'Sign in with a passkey' }).click();
+    await expect(page).toHaveURL('/');
+    await expect(page.getByText('T-01 person')).toBeVisible();
   });
 
   test('grants, changes and revokes a permission for the first agent only', async ({ page }) => {
+    await registerWithPasskey(page, 'T-01 person', 't01-grant@example.com');
     await page.goto('/agents');
     await registerAgent(page, firstAgent);
     await registerAgent(page, secondAgent);

@@ -19,6 +19,7 @@ Person B's tracking list. Screen rules are in [specs/web.md](../../specs/web.md)
 | [#13](https://github.com/Dheeraj08-AU/Socios/pull/13) | T-01 Playwright test against mocks | Open |
 | [#14](https://github.com/Dheeraj08-AU/Socios/pull/14) | Payment list and states | Open |
 | [#15](https://github.com/Dheeraj08-AU/Socios/pull/15) | Approval requests | Open |
+| [#16](https://github.com/Dheeraj08-AU/Socios/pull/16) | Stop button and in-flight payments | Open |
 
 ## Phase 1
 
@@ -33,14 +34,15 @@ Person B's tracking list. Screen rules are in [specs/web.md](../../specs/web.md)
 - [x] Grant form, merchant search and review
 - [x] Change and revoke
 - [x] Home shows the active permissions summary
-- [ ] Passkey sign-in and sign-out
-- [ ] Account menu (needs A's `GET /me` type)
-- [x] T-01 Playwright test against mocks. Step 1, passkey sign-in, waits on A's API and is skipped.
+- [x] Passkey sign-in and sign-out against the development mock
+- [x] Account menu. `GET /me` is assumed until A publishes the type.
+- [x] T-01 Playwright test against mocks, including passkey sign-in with a virtual authenticator
 
 ## Waiting on A
 
 - [ ] Real `/v1` API. Until then the screens read a development mock built from the fixtures.
-- [ ] `GET /me` response type
+- [ ] `GET /me` response type. The screens currently assume id, email, display name and memory on/off.
+- [ ] Sign-in HTTP routes. The mock assumes options endpoints under `/auth/register` and `/auth/login`.
 - [ ] Trusted merchant list (P-07), needed before an allow list can be granted
 - [ ] Category list confirmation (P-08)
 

@@ -21,7 +21,7 @@ const REQUIRED = [
 ];
 
 test('production responses keep the content security policy', async ({ request }) => {
-  const response = await request.get('/agents');
+  const response = await request.get('/signin');
   expect(response.ok()).toBe(true);
   const policy = response.headers()['content-security-policy'] ?? '';
   for (const directive of REQUIRED) {

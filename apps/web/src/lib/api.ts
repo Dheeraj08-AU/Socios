@@ -9,26 +9,34 @@ import type {
   StopView,
 } from '#shared';
 import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
 import { parseApiError, unavailableError } from './api-error.ts';
 import { apiOrigin } from './api-origin.ts';
+import type { MeView } from './me.ts';
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiError };
 
-async function apiGet<T>(path: string): Promise<ApiResult<T>> {
+async function apiGet<T>(path: string, redirectOnUnauthenticated = true): Promise<ApiResult<T>> {
   const origin = apiOrigin();
   if (!origin) return { ok: false, error: unavailableError() };
   const requestHeaders = await headers();
+  let response: Response;
+  let body: unknown;
   try {
-    const response = await fetch(`${origin}/v1${path}`, {
+    response = await fetch(`${origin}/v1${path}`, {
       cache: 'no-store',
       headers: { cookie: requestHeaders.get('cookie') ?? '' },
     });
-    const body: unknown = await response.json();
-    if (!response.ok) return { ok: false, error: parseApiError(body) };
-    return { ok: true, data: body as T };
+    body = await response.json();
   } catch {
     return { ok: false, error: unavailableError() };
   }
+  if (!response.ok) {
+    // redirect() throws, so it must stay outside the fetch catch.
+    if (response.status === 401 && redirectOnUnauthenticated) redirect('/signin');
+    return { ok: false, error: parseApiError(body) };
+  }
+  return { ok: true, data: body as T };
 }
 
 export function listAgents(): Promise<ApiResult<Page<AgentView>>> {
@@ -61,6 +69,14 @@ export function getApproval(id: string): Promise<ApiResult<ApprovalView>> {
 
 export function getStop(): Promise<ApiResult<StopView>> {
   return apiGet('/stop');
+}
+
+export function getMe(): Promise<ApiResult<MeView>> {
+  return apiGet('/me', false);
+}
+
+export function listCategories(): Promise<ApiResult<{ items: string[] }>> {
+  return apiGet('/categories');
 }
 
 export function isPermissionStatus(value: string | undefined): value is PermissionStatus {
