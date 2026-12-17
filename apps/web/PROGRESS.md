@@ -24,6 +24,7 @@ Person B's tracking list. Screen rules are in [specs/web.md](../../specs/web.md)
 | [#18](https://github.com/Dheeraj08-AU/Socios/pull/18) | Upcoming payments and recurring charges | Open |
 | [#19](https://github.com/Dheeraj08-AU/Socios/pull/19) | Notification alerts and list | Open |
 | [#20](https://github.com/Dheeraj08-AU/Socios/pull/20) | Case tracking | Open |
+| [#21](https://github.com/Dheeraj08-AU/Socios/pull/21) | Ask box and memory on or off | Open |
 
 ## Phase 1
 
@@ -60,4 +61,4 @@ Person B's tracking list. Screen rules are in [specs/web.md](../../specs/web.md)
 - [x] Phase 5: alerts
 - [x] Phase 5: cases
 - [x] Phase 5: ask box, AI summary label, and memory on/off
-- [ ] Phase 6: usability and accessibility review
+- [x] Phase 6: skip link, offline notice, and a wrapping header. A full contrast audit still needs a person.

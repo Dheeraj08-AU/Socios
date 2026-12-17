@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { AccountMenu } from '../components/account-menu.tsx';
 import { PageBackdrop } from '../components/effects.tsx';
 import { NotificationAlerts } from '../components/notification-alerts.tsx';
+import { OfflineNotice } from '../components/offline-notice.tsx';
 import { StopButton } from '../components/stop-button.tsx';
 import { getMe } from '../lib/api.ts';
 import { MainNav } from './main-nav.tsx';
@@ -75,7 +76,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             )}
           </div>
         </header>
-        <main id="main" className="content">
+        <main id="main" className="content" tabIndex={-1}>
+          <OfflineNotice />
           {me.ok ? <NotificationAlerts /> : null}
           {children}
         </main>
