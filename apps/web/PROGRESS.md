@@ -21,6 +21,7 @@ Person B's tracking list. Screen rules are in [specs/web.md](../../specs/web.md)
 | [#15](https://github.com/Dheeraj08-AU/Socios/pull/15) | Approval requests | Open |
 | [#16](https://github.com/Dheeraj08-AU/Socios/pull/16) | Stop button and in-flight payments | Open |
 | [#17](https://github.com/Dheeraj08-AU/Socios/pull/17) | Passkey sign-in and account menu | Open |
+| [#18](https://github.com/Dheeraj08-AU/Socios/pull/18) | Upcoming payments and recurring charges | Open |
 
 ## Phase 1
 
@@ -50,9 +51,10 @@ Person B's tracking list. Screen rules are in [specs/web.md](../../specs/web.md)
 ## Later phases
 
 - [x] Phase 2: payment list and states
-- [x] Phase 3: approval screen. Notifications wait on the notification API.
+- [x] Phase 3: approval screen and in-app notification list and pop-up. Web push waits on C's push route.
 - [x] Phase 4: stop button and in-flight payments
 - [x] Phase 5: payment history with reasons is the payments list and detail
 - [x] Phase 5: upcoming and recurring, shown as not completed
-- [ ] Phase 5: alerts, cases, ask box
+- [x] Phase 5: alerts
+- [ ] Phase 5: cases, ask box
 - [ ] Phase 6: usability and accessibility review

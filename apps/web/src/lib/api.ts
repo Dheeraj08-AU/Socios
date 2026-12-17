@@ -2,6 +2,7 @@ import type {
   AgentView,
   ApiError,
   ApprovalView,
+  NotificationView,
   Page,
   PaymentView,
   PermissionStatus,
@@ -82,6 +83,10 @@ export function listCategories(): Promise<ApiResult<{ items: string[] }>> {
 
 export function getUpcoming(): Promise<ApiResult<UpcomingView>> {
   return apiGet('/upcoming');
+}
+
+export function listNotifications(): Promise<ApiResult<Page<NotificationView>>> {
+  return apiGet('/notifications');
 }
 
 export function isPermissionStatus(value: string | undefined): value is PermissionStatus {
