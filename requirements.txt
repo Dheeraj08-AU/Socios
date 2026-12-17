@@ -1,0 +1,689 @@
+HIAB — FUNCTIONAL REQUIREMENTS DOCUMENT (FRD)
+Version: 0.4 — Product-oriented research draft
+Date: 17 December 2026
+Project name: HIAB (temporary working name)
+Problem statement reference: PS-02 — Letting an AI agent spend money safely
+
+PRIMARY OBJECTIVE
+=================
+Design, develop, validate and deliver HIAB as a fully functional end
+product that provides a controllable and accountable layer between an AI
+agent acting on behalf of a person and a real payment.
+
+Research is a foundation for product development, not the final
+deliverable. The product must allow people to delegate spending without
+handing an AI agent unrestricted access to their payment credentials.
+It must give the person meaningful control over what may be purchased,
+when human involvement is required, how authority is evidenced, how
+spending can be stopped, and how activity is understood.
+
+1. CURRENT PROJECT STATUS AND EVIDENCE
+======================================
+Phase: Research and requirements discovery
+Implementation: Not started
+Working prototype: Not available
+Implemented and verified features: None
+Competitor benchmarking: Pending
+Technical architecture and payment provider: Not selected
+Approved detailed requirements and release scope: Pending
+
+Source S-01: User-provided PS-02 problem statement image, titled
+"Letting an AI agent spend money safely", including its overview and
+five expected outcomes.
+Source S-02: User's direction that the primary objective is a functional
+end product, not merely theoretical research.
+Source S-03: Previous HIAB FRD versions 0.1 and 0.2, requirements
+framework and research-to-product roadmap.
+Source S-04: User's direction to add recovery/rollback, validation,
+encryption, and wrong/unknown-transaction notification and tracking.
+
+The five expected outcomes in S-01 are the baseline product capabilities.
+The detailed functional requirements, acceptance tests and safeguards
+below are candidate interpretations of that brief, not implementations or
+approved technical designs. Additional candidates require research and
+validation. No commercial or research solution has been verified yet.
+
+2. PROBLEM DEFINITION AND PRODUCT SCOPE
+=====================================
+AI assistants may book travel, reorder supplies or renew subscriptions
+on behalf of people. Payment creates a risk if an agent receives
+unrestricted spending authority. HIAB will research and develop a
+payment-control layer through which delegated purchases are bounded,
+authorized, evidenced and auditable.
+
+Intended actors (proposed; validate during research):
+- Person/account owner: defines spending authority, approves purchases
+  requiring human decisions, monitors activity and stops delegation.
+- AI agent: requests purchases within the granted authority and receives
+  the permitted, denied or pending-approval outcome.
+- Payment provider/bank: processes the payment and, where the selected
+  integration supports it, receives or verifies authorization evidence.
+- Merchant/subscription provider: receives a purchase or recurring
+  payment through the relevant payment arrangement.
+
+Initial use cases from S-01:
+UC-01 Automated low-value refill or repeat supply purchase.
+UC-02 Higher-value travel booking requiring human confirmation.
+UC-03 Subscription signup, renewal and ongoing payment control.
+UC-04 Revoking spending authority or stopping agent payments.
+UC-05 Inspecting past transactions and expected future spending.
+
+Product boundary:
+- HIAB is the intermediary control layer; the selected payment service
+  remains responsible for payment processing in its own system.
+- HIAB must support an end-to-end authorized-payment workflow; the
+  specific integration and live-payment feasibility remain research tasks.
+- No particular payment rail, API, bank, jurisdiction, AI model, user
+  interface platform or credential mechanism has been selected.
+- Building a bank, merchant marketplace or a general-purpose AI agent
+  is not required by PS-02. Scope extensions need explicit approval.
+- The rupee examples in S-01 illustrate different spending values;
+  they do not establish a fixed threshold or restrict the product's
+  supported currencies.
+
+3. BASELINE PRODUCT CAPABILITIES — PS-02
+=======================================
+B-01 Setting spending boundaries
+     Grant, inspect and revoke delegated authority by amount, period,
+     merchant and category.
+B-02 Proving the agent was allowed to spend
+     Produce transaction-specific evidence linking the person, agent
+     and purchase authority; ensure that suitable evidence can accompany
+     the payment and be evaluated through the selected integration.
+B-03 Human approval at the appropriate time
+     Define how low-risk permitted purchases proceed without interruption
+     and when high-value or other designated purchases require explicit
+     human approval; establish who controls the decision rules.
+B-04 Stopping agent spending
+     Provide a kill switch that accounts for new requests, in-flight
+     payments, standing permissions and pre-existing subscriptions.
+B-05 Visibility and accountability
+     Show a clear record of what was bought, why it was authorized, and
+     what the agent intends to purchase or renew next.
+
+All five capabilities are required by the brief. Their detailed design,
+scope, implementation and acceptance must be validated.
+
+4. FUNCTIONAL REQUIREMENTS REGISTER
+===================================
+Status legend:
+  Brief-derived = directly interprets a requirement in PS-02.
+  Derived safeguard = proposed supporting behavior necessary to
+    investigate for a dependable end product.
+  User-requested = added at the user's direction (S-04); not stated in
+    PS-02.
+Every FR below has implementation status NOT STARTED and test status
+NOT TESTED. Unless instructed otherwise, all are candidates for detailed
+validation; priorities and technical choices are not final.
+
+A. IDENTITY AND SPENDING BOUNDARIES (B-01)
+-----------------------------------------
+FR-001 — Associate person, agent and authority [Brief-derived]
+The system shall associate a spending permission with the person who
+grants it and the specific authorized AI agent.
+Acceptance: a request from an agent not covered by the permission
+cannot use that permission.
+
+FR-002 — Grant delegated spending permission [Brief-derived]
+The person shall be able to create a permission specifying authorized
+spending and review its terms before granting it.
+Acceptance: the granted authorization displays the selected scope,
+person, agent and validity information.
+
+FR-003 — Amount limits [Brief-derived]
+The system shall support a maximum spend and a time-bounded cumulative
+budget, where selected. Currency and period definitions remain subject
+to payment-provider capabilities.
+Acceptance: a request exceeding the applicable limit cannot proceed
+without an authorized policy change or other explicitly allowed path.
+
+FR-004 — Time restrictions [Brief-derived]
+The system shall support time-limited delegation and applicable budget
+periods, and prevent spending outside their validity.
+Acceptance: an expired permission is ineligible for new purchases.
+
+FR-005 — Merchant restrictions [Brief-derived]
+The person shall be able to restrict purchases to permitted merchants
+or exclude specified merchants, subject to reliable merchant identification.
+Acceptance: a request violating a configured merchant rule is denied
+or held for a permitted human decision; it is never silently authorized.
+
+FR-006 — Category restrictions [Brief-derived]
+The person shall be able to define permitted or prohibited spending
+categories.
+Acceptance: a purchase in a prohibited category cannot proceed under
+the current policy.
+
+FR-007 — View and manage permissions [Brief-derived]
+The person shall be able to inspect active, expired and revoked
+permissions, their limits and relevant remaining spending allowance,
+and request a change or revocation.
+Acceptance: a changed scope is visible and used when evaluating
+subsequent requests; revoked authority cannot be reused.
+
+B. PAYMENT REQUEST AND AUTHORIZATION EVIDENCE (B-02)
+---------------------------------------------------
+FR-008 — Submit a payment intent [Brief-derived]
+An agent shall submit a proposed purchase for evaluation, including
+agent/person reference, merchant, amount, currency and available purchase
+context needed to apply the policy.
+Acceptance: the system identifies insufficient or invalid information
+and does not authorize a request that cannot be evaluated safely.
+
+FR-009 — Evaluate the payment against policy [Brief-derived]
+The system shall evaluate the payment intent against the applicable
+agent permissions, restrictions, remaining budget, expiry, stop state,
+and human-approval rule, then return an allow, deny or approval-required
+decision with a reason.
+Acceptance: a compliant request can receive an allow decision; an
+out-of-scope request cannot be automatically authorized.
+
+FR-010 — Prevent exposure of unrestricted payment credentials
+[Derived safeguard]
+The product shall be designed so an agent does not receive unrestricted
+payment credentials or authority to bypass HIAB's control layer.
+Acceptance: the authorized agent interface provides only the scoped
+payment capability approved for that agent; the chosen integration's
+security properties must be verified.
+
+FR-011 — Create transaction-specific authorization evidence
+[Brief-derived]
+For each authorized purchase, HIAB shall create evidence binding the
+delegating person, agent, purchase reference, authorized merchant,
+amount, currency, permission reference/version, decision and validity.
+The proof design must also represent human approval when applicable.
+Acceptance: the authorized evidence corresponds to the exact evaluated
+purchase and cannot be treated as authority for a materially different one.
+
+FR-012 — Make proof verifiable and accompany payment [Brief-derived]
+The system shall support a mechanism to convey the authorization evidence
+or a verifiable reference through an agreed payment integration and allow
+the intended verifier to validate authenticity, validity and transaction
+binding. An internal log alone is not assumed to meet the bank-evidence
+outcome of PS-02.
+Acceptance: the selected integration demonstrates that the proof/evidence
+can be received or retrieved and validated for the correct purchase.
+A simulation must be identified as such; bank acceptance is not claimed
+unless demonstrated.
+
+FR-013 — Reject invalid or altered evidence [Derived safeguard]
+The system shall identify expired, revoked, mismatched, altered or
+replayed evidence according to the selected proof and payment design.
+Acceptance: an invalid or previously consumed authorization cannot
+create a new authorized transaction.
+
+FR-014 — Protect budget and payment consistency [Derived safeguard]
+The system shall account for pending commitments and completed spend,
+and handle concurrent requests, retries and duplicate attempts so the
+approved budget and single intended payment are not exceeded.
+Acceptance: concurrent requests cannot consume the same remaining
+allowance twice; a retried request is reconciled without duplicate
+payment initiation by HIAB.
+
+FR-015 — Track payment state and result [Derived safeguard]
+The system shall track authorized, pending, successful, failed,
+cancelled and otherwise unresolved payment outcomes as applicable to
+the selected provider, keeping the agent and user informed.
+Acceptance: a failed or uncertain payment is not displayed as completed;
+state and spending allowance are reconciled when reliable outcome
+information is received.
+
+C. HUMAN-IN-THE-LOOP APPROVAL (B-03)
+----------------------------------
+FR-016 — Configure the approval rule [Brief-derived]
+The person shall be able to define when separate human approval is
+required, including a spending threshold and any validated additional
+rules. Provider-imposed restrictions must also be respected.
+Acceptance: changing a rule changes the decision for an otherwise
+equivalent eligible future request.
+
+FR-017 — Support low-value permitted purchases [Brief-derived]
+A purchase satisfying an active policy and the applicable
+auto-authorization rules may proceed without asking the person to
+confirm each individual purchase.
+Acceptance: in a test policy where a Rs. 40 refill is permitted to
+proceed automatically, no additional human confirmation is requested.
+
+FR-018 — Request human approval when required [Brief-derived]
+HIAB shall pause a purchase requiring approval and provide the person
+with a readable request including amount, merchant, purpose and reason
+for the approval request.
+Acceptance: a Rs. 40,000 flight under a policy requiring approval at
+that value cannot proceed before the required approval is recorded.
+
+FR-019 — Approve, reject or expire a request [Derived safeguard]
+The authorized person shall be able to approve or reject the specific
+purchase; unanswered or expired requests shall not be assumed approved.
+A material change to the purchase shall require fresh evaluation and
+approval when applicable.
+Acceptance: rejection or expiry blocks the purchase; approval is
+limited to the intended transaction and is reassessed before use.
+
+FR-020 — Make policy decisions explainable [Brief-derived]
+The system shall show why a request was automatically allowed, denied
+or sent for human approval, including the applicable rule or constraint.
+Acceptance: the user can understand the decision from the available
+transaction and policy information.
+
+D. KILL SWITCH, REVOCATION AND SUBSCRIPTIONS (B-04)
+-------------------------------------------------
+FR-021 — Kill switch [Brief-derived]
+The person shall have a clearly accessible way to stop new agent payment
+authorizations within the affected scope. The stopped state must be
+enforced independently of the agent's willingness to cooperate.
+Acceptance: after the stop is applied, a new affected purchase cannot
+be authorized, including one that would previously have been allowed.
+
+FR-022 — Revoke standing authority [Brief-derived]
+HIAB shall allow the person to revoke standing permissions and identify
+affected agents and outstanding authorizations.
+Acceptance: subsequent payment requests cannot use revoked permission;
+unconsumed authority is invalidated or otherwise prevented from authorizing
+new spending within HIAB's control.
+
+FR-023 — Handle in-flight payments [Brief-derived]
+HIAB shall distinguish payments not yet submitted, pending with a provider,
+and already completed. It shall stop eligible pending actions or request
+cancellation when supported, and clearly report actions that cannot be
+reversed automatically.
+Acceptance: activating the kill switch identifies the state of each
+affected transaction and its actual cancellation or follow-up outcome;
+the interface does not falsely promise reversal of settled payments.
+
+FR-024 — Identify recurring payment commitments [Brief-derived]
+The person shall be able to inspect subscriptions or other recurring
+payment commitments established by an agent, including merchant,
+amount/frequency where available, and expected next charge.
+Acceptance: an agent-created recurring arrangement is distinguishable
+from one-time purchases and appears in future-spending visibility.
+
+FR-025 — Address recurring payments after revocation [Brief-derived]
+HIAB shall distinguish revocation of agent permissions from cancellation
+of a separate merchant/provider recurring arrangement. It shall provide
+the applicable stop or cancellation workflow where supported, or disclose
+the required follow-up and remaining commitment.
+Acceptance: a subscription created before revocation has a documented
+status and next action; users are not told it is cancelled without evidence
+of cancellation.
+
+FR-026 — Safe reactivation [Derived safeguard]
+Resuming stopped agent spending shall require an explicit authorized
+action and re-evaluation of active permissions and outstanding requests.
+Acceptance: a stopped agent cannot resume by submitting a new payment
+request alone; prior revoked permissions are not silently restored.
+
+E. TRANSPARENCY AND ACCOUNTABILITY (B-05)
+---------------------------------------
+FR-027 — Readable purchase history [Brief-derived]
+The person shall be able to view agent-initiated payment activity and
+distinguish completed transactions from failed, denied, cancelled,
+pending and proposed purchases.
+Acceptance: known purchase records display agent, merchant, amount,
+date/time and accurate status.
+
+FR-028 — Explain why each purchase was permitted [Brief-derived]
+For a permitted transaction, HIAB shall display the relevant permission,
+applicable rule and human-approval status, where applicable.
+Acceptance: the user can identify the recorded authorization basis for
+a completed purchase without relying solely on an agent's explanation.
+
+FR-029 — Future spending visibility [Brief-derived]
+HIAB shall display known proposed purchases, requested approvals and
+scheduled recurring commitments, clearly distinguishing expected actions
+from actual spending.
+Acceptance: a pending or scheduled action is shown as future/uncertain
+and is never counted as a completed transaction.
+
+FR-030 — Auditable decision and change history [Derived safeguard]
+The system shall keep a traceable record of permission grants, changes,
+revocations, purchase decisions, human approvals, stop actions, evidence
+references and payment outcomes.
+Acceptance: an authorized reviewer can reconstruct the available decision
+and payment history for an identified purchase; audit access and retention
+must be defined during research.
+
+F. FAILURE RECOVERY AND ROLLBACK (Cross-cutting: B-02, B-04)
+-----------------------------------------------------------
+Extends FR-014 (consistency) and FR-015 (payment state).
+
+FR-031 — Recover from power cuts and crashes [User-requested]
+HIAB shall durably record each payment step before acting on it, so that
+after a power cut, crash or restart it can identify unfinished operations
+and reconcile them with the payment provider before any retry.
+Acceptance: interrupting the system at each payment step and restarting
+it produces no lost record, duplicate payment or falsely completed state.
+
+FR-032 — Handle poor or lost connectivity [User-requested]
+If a connection to the agent, person or provider is slow, times out or is
+lost, HIAB shall not assume success or failure. It shall mark the outcome
+unresolved, keep the related budget reserved, and check the status before
+retrying. A request that cannot be fully evaluated shall not be authorized.
+Acceptance: a response lost after submission is reconciled without a
+second charge; no new authorization is issued while required checks are
+unavailable.
+
+FR-033 — Handle exhausted funds, budget or agent credits [User-requested]
+HIAB shall handle insufficient account funds or payment credit, exhausted
+spending budget, and an AI agent running out of usage credits during a
+purchase. It shall stop safely, report the reason, and resolve or release
+any reservation once the payment outcome is known.
+Acceptance: each of the three conditions leaves a clear status and a
+correct remaining allowance, with no unexplained pending transaction.
+
+FR-034 — Roll back incomplete or incorrect operations [User-requested]
+HIAB shall undo its own incomplete changes (such as budget reservations
+and unused authorizations). Where money has moved, it shall request a
+void, cancellation or refund if the provider supports it, and otherwise
+show the required manual follow-up.
+Acceptance: a failed multi-step purchase returns HIAB to a consistent
+state; a refund is not shown as complete until the provider confirms it.
+
+G. VALIDATION (Cross-cutting: B-01, B-02)
+----------------------------------------
+Extends FR-008 (incomplete or invalid payment intents).
+
+FR-035 — Validate all inputs [User-requested]
+HIAB shall validate permissions, payment intents, approvals and provider
+responses for required fields, format, allowed values (including positive
+amounts and supported currency) and authenticated origin.
+Acceptance: malformed, missing, out-of-range or unauthenticated input is
+rejected with a reason and changes no budget or payment state.
+
+FR-036 — Validate before and after payment [User-requested]
+Immediately before submission, HIAB shall re-check the permission, stop
+state, budget and approval. After payment, it shall compare the provider's
+merchant, amount and currency with what was authorized.
+Acceptance: a change made after approval blocks submission; any mismatch
+after payment is flagged and raises an alert under FR-040.
+
+H. ENCRYPTION AND DATA PROTECTION (Cross-cutting)
+------------------------------------------------
+FR-037 — Encrypt sensitive data [User-requested]
+HIAB shall encrypt data in transit and sensitive data at rest, including
+identity, payment references, authorization evidence and audit records,
+using established, maintained standards rather than custom cryptography.
+Acceptance: review and testing find no sensitive data sent or stored in
+readable form, including in logs, backups and notifications.
+
+FR-038 — Protect keys and secrets [User-requested]
+Encryption keys, signing keys and provider secrets shall be stored apart
+from the data they protect, access-restricted, never given to the AI
+agent, and able to be rotated or revoked.
+Acceptance: a rotated key keeps legitimate records readable and
+verifiable; a revoked key cannot create new valid evidence.
+
+I. ALERTS AND TRANSACTION TRACING (Extends B-05)
+------------------------------------------------
+FR-039 — Detect wrong or unknown transactions [User-requested]
+HIAB shall reconcile the provider transaction information available to it
+with its own authorization records and flag unrecognized, mismatched,
+duplicate or post-stop charges.
+Acceptance: each of these test cases is flagged. Detection is limited to
+transactions the selected provider makes visible to HIAB.
+
+FR-040 — Notify the person [User-requested]
+HIAB shall show a small, non-blocking notification (similar to a Gmail
+alert) for a flagged, failed or unresolved transaction, with amount,
+merchant, time, reason and a link to the details. It shall also keep the
+alert in a notification list and support at least one out-of-app channel.
+Acceptance: the person receives the alert, can reopen it after dismissing
+it, and it contains no payment credentials.
+
+FR-041 — Trace and track flagged transactions [User-requested]
+The person shall be able to open a flagged transaction, see its full
+available trail, mark it recognized or report it, stop further spending,
+and follow its status (open, investigating, resolved).
+Acceptance: every alert links to one tracked record whose status changes
+and actions are included in the audit history (FR-030).
+
+5. PROPOSED END-TO-END WORKFLOW
+==============================
+This workflow is a candidate product design, not a completed integration.
+
+1. Person grants spending permission to a specified AI agent.
+2. Agent submits a purchase intent through HIAB.
+3. HIAB checks active authority, amount, time, merchant/category,
+   available budget, stop state and applicable approval rules.
+4. HIAB denies the request, pauses for human approval, or authorizes it.
+5. If approval is needed, the person receives and resolves the request;
+   the purchase is evaluated again before payment.
+6. HIAB prepares transaction-specific authorization evidence and
+   submits the authorized purchase through the selected payment path.
+7. Payment outcome and authorization basis are recorded and made visible.
+8. User can review past purchases, future commitments, change permissions
+   or stop spending at any time within the product's supported scope.
+9. HIAB validates the result, recovers or rolls back failed steps, and
+   alerts the user to wrong, unknown or unresolved transactions.
+
+Bank/provider proof handling and actual payment execution depend on
+research, supported interfaces, necessary permissions, and integration
+validation. Simulated payments are useful for early development but do
+not constitute a demonstrated live-payment end product.
+
+6. RESEARCH AND EXISTING-SOLUTION BENCHMARKING
+=============================================
+Competitor research has not yet been performed. No specific competitor
+feature, differentiation advantage or market gap is claimed.
+
+Research tasks:
+R-01 Identify directly relevant agent-payment solutions and adjacent
+     delegated-payment, spending-control and approval systems.
+R-02 Study their documented workflows, supported functions, actual
+     limitations and integration constraints.
+R-03 Review payment authorization and evidence mechanisms; determine
+     how a verifier could receive and validate proof of delegation.
+R-04 Investigate policy evaluation, budget concurrency, human approval
+     and revocation approaches.
+R-05 Investigate in-flight payments and recurring-payment control across
+     the relevant provider arrangements.
+R-06 Study audit trails, human-readable decision explanations and
+     future commitments.
+R-07 Account for every relevant observed competitor feature, including
+     ones not planned for HIAB; record inclusion, deferral or exclusion
+     and reasons instead of overlooking them.
+R-08 Validate target users, use cases, usability expectations and
+     economic/technical feasibility.
+R-09 Assess security, privacy, applicable payment rules, regulatory
+     requirements, payment provider conditions and jurisdiction before
+     any real-money integration.
+R-10 Obtain evidence for potential novelty/differentiation, then
+     establish priorities, approved scope and product success measures.
+
+Comparison register format (repeat for each relevant feature):
+- Feature ID/name and linked HIAB requirement, if applicable
+- Existing solution, provider, supported capability and limitation
+- Source URL/publication, evidence type and access date
+- HIAB current status: Not implemented
+- Potential HIAB approach, user value and trade-offs
+- Disposition: Include / Defer / Exclude / Research further
+- Evidence supporting differentiation, if any
+
+Use "Unknown" if evidence is unavailable. Use "Not supported" only
+when absence is established. Learn from existing solutions without
+copying proprietary interfaces or assuming superiority. The research
+baseline must assess all five PS-02 capabilities and any additional
+relevant functions discovered.
+
+7. NON-FUNCTIONAL REQUIREMENTS TO VALIDATE
+=========================================
+The following are proposed quality requirements for a real-payment
+control product; target values and implementation approaches are TBD.
+
+NFR-01 Security: scoped access, authenticated users and agents,
+       encryption in transit and at rest (FR-037, FR-038), integrity and freshness of authorization evidence, and protection
+       from unauthorized access and bypass.
+NFR-02 Privacy: restrict access to purchase and identity information,
+       minimize sensitive data handling, define retention and deletion.
+NFR-03 Reliability: handle provider errors, network interruptions,
+       conflicting requests, retries, and uncertain payment outcomes.
+NFR-04 Usability/accessibility: readable permission rules, relevant
+       approval prompts, clear stop controls and transparent outcomes.
+NFR-05 Auditability: traceable policy decisions and payment state,
+       protected against unauthorized alteration/access.
+NFR-06 Performance: establish acceptable policy-evaluation, approval
+       and stop-enforcement behavior and latency through testing.
+NFR-07 Integration readiness: validate the selected provider's payment,
+       cancellation, recurring-payment and evidence capabilities and
+       comply with applicable requirements before handling real money.
+
+No security, banking, privacy or regulatory compliance is claimed.
+Specific standards, threat models and compliance obligations must be
+researched and reviewed before selecting and validating the design.
+
+8. SCOPE, PRIORITY AND TRACEABILITY
+==================================
+Baseline required outcomes: B-01 through B-05.
+Detailed requirements: FR-001 through FR-041 are research candidates.
+MVP scope, implementation order, additional desired features, technology
+stack, integration choice, and production release scope: Not finalized.
+
+Each approved functional requirement shall be traceable to its brief
+outcome/research finding, user need, priority, dependencies, applicable
+competitor evidence, acceptance criterion, implementation and test result.
+
+For each candidate, record priority (Must / Should / Could / Deferred),
+decision (Candidate / Approved / Deferred / Rejected), implementation
+status (Not started / Partial / Implemented), verification status
+(Not tested / Passed / Failed) and rationale. Do not treat a candidate
+as implemented or omit relevant competitor features from consideration.
+
+The MVP, if used, is an intermediate milestone rather than the final
+product. End-product scope must cover all five brief outcomes with
+explicitly agreed and validated integration boundaries.
+
+Traceability summary:
+B-01 -> FR-001 to FR-007
+B-02 -> FR-008 to FR-015
+B-03 -> FR-016 to FR-020
+B-04 -> FR-021 to FR-026
+B-05 -> FR-027 to FR-030, FR-039 to FR-041
+Cross-cutting -> FR-031 to FR-034 (recovery; B-02, B-04),
+                 FR-035 to FR-036 (validation; B-01, B-02),
+                 FR-037 to FR-038 (encryption; all)
+
+9. PROPOSED RELEASE ACCEPTANCE SCENARIOS
+=======================================
+All scenarios below are planned and untested. Example values illustrate
+configured policies and are not fixed product defaults.
+
+T-01 Grant, inspect and revoke an agent permission; verify agent-specific
+     authority and visible policy state. (B-01)
+T-02 Try valid and invalid amount, time, merchant and category requests;
+     verify correct outcomes at each configured boundary. (B-01)
+T-03 Authorize a valid payment and evaluate its evidence with the selected
+     verifier; reject mismatched/expired/replayed authorization. (B-02)
+T-04 Validate concurrent spending against remaining budget and duplicate
+     request handling. (B-02)
+T-05 A Rs. 40 refill under an auto-approval policy proceeds without an
+     additional confirmation; a Rs. 40,000 flight under a human-approval
+     rule waits for approval. Test rejection and expiry. (B-03)
+T-06 Activate the kill switch and verify new authorizations are stopped;
+     inspect provider-dependent outcomes for pending and settled payments.
+     (B-04)
+T-07 Revoke standing permission and inspect a previously established
+     subscription; show cancellation status, provider limitations and
+     remaining follow-up. (B-04)
+T-08 Inspect completed purchases, decision reasons, recorded approvals
+     and future commitments; verify statuses are accurate. (B-05)
+T-09 Test authorized access, error recovery, state reconciliation and
+     applicable performance, security, privacy and usability criteria.
+     (Cross-cutting)
+T-10 Simulate power cut, network loss or timeout, insufficient funds,
+     exhausted budget and exhausted agent credits at different payment
+     steps; verify recovery and rollback. (FR-031 to FR-034)
+T-11 Submit invalid input, change state after approval and return a
+     mismatched provider result; verify rejection or flagging.
+     (FR-035, FR-036)
+T-12 Verify encryption of stored and transmitted data, and key rotation
+     and revocation. (FR-037, FR-038)
+T-13 Inject unknown, duplicate, mismatched and post-stop transactions;
+     verify detection, notification and tracking to resolution.
+     (FR-039 to FR-041)
+
+A production release requires approved mandatory requirements, successful
+end-to-end tests, validated user outcomes, critical defect resolution,
+documented limitations, reviewed integration and applicable compliance
+conditions, user instructions, and a deployable/distributable product.
+The extent of real-payment evidence and supported cancellation controls
+must be demonstrated, not merely simulated or asserted.
+
+10. RESEARCH-TO-END-PRODUCT ROADMAP
+==================================
+Stage 1 — Research and problem validation (CURRENT)
+Deliverables: PS-02 requirements, user validation, competitor evidence,
+feature comparison, research gaps, threat/feasibility investigation.
+
+Stage 2 — Approved requirements and product scope
+Deliverables: validated FR/NFR baseline, priorities, acceptance criteria,
+scope decisions, integration and risk constraints.
+
+Stage 3 — Design and feasibility
+Deliverables: workflows, policy design, authorization evidence design,
+payment integration plan, user approval and kill-switch design, data
+model and technical architecture.
+
+Stage 4 — Implementation and integration
+Deliverables: working interfaces and control flows, traceable payment
+intent/evidence, payment integration, permission and approval management,
+stop controls, recurring-payment handling and transparency features,
+as established by approved scope.
+
+Stage 5 — Testing and refinement
+Deliverables: end-to-end test results, user validation, defect resolution,
+security and reliability evaluation, payment-provider validation and
+clear distinction between sandbox and real-payment results.
+
+Stage 6 — End-product delivery
+Deliverables: working HIAB end product meeting approved release criteria,
+verified integration within its supported scope, documentation,
+deployment/distribution readiness, known limitations and support plan.
+
+Stages 2 to 6 are planned, not completed. No release date or technical
+stack has been committed.
+
+11. OPEN RESEARCH QUESTIONS
+==========================
+OQ-01 Which intended users, types of agents and purchase scenarios
+      should define the initial release?
+OQ-02 Which competing agent-payment and delegated-spend solutions exist,
+      and what can HIAB learn from each?
+OQ-03 How will people and agents be authenticated and bound to their
+      delegated authority?
+OQ-04 How will amount, period, merchant and category constraints be
+      represented and evaluated? What if merchant metadata is missing?
+OQ-05 What format will demonstrate transaction-specific authority?
+      Who verifies it, and how will the proof accompany payment?
+OQ-06 Which payment rail/provider and interface can support the required
+      controls and evidence, and under what conditions?
+OQ-07 Who defines approval thresholds, and how should exceptions,
+      material price changes and unavailable users be handled?
+OQ-08 What must the kill switch do for queued, submitted, authorized,
+      settled and recurring payments under the selected provider?
+OQ-09 How will a subscription be identified and cancelled or otherwise
+      controlled, including one created before the kill switch?
+OQ-10 How will transaction reasons, known scheduled activity and
+      unresolved outcomes be presented clearly?
+OQ-11 Which security, privacy, regulatory, data retention and operational
+      obligations apply in the intended deployment jurisdiction?
+OQ-12 What measurable user outcomes and release criteria define a
+      completed end product? What maintenance and support are needed?
+OQ-13 What void, refund, status-query and transaction-feed functions does
+      the provider offer to support rollback and unknown-charge detection?
+OQ-14 Which notification channels, urgency levels and response times
+      should apply to wrong or unknown transactions?
+
+12. CHANGE HISTORY
+==================
+v0.1 — 17 December 2026: Initialized research requirements framework.
+v0.2 — 17 December 2026: Established functional end-product delivery
+as the primary objective; added development roadmap and release criteria.
+v0.3 — 17 December 2026: Recorded HIAB as the temporary name. Incorporated
+PS-02 problem definition and all five expected outcomes, 30 candidate
+functional requirements, proposed quality requirements, acceptance
+scenarios, product-specific research tasks and integration questions.
+No implementation or competitor findings have been claimed.
+v0.4 — 17 December 2026: Added FR-031 to FR-041 (failure recovery and
+rollback, validation, encryption, transaction alerts and tracking), test
+scenarios T-10 to T-13 and open questions OQ-13 and OQ-14.
+
+END OF DOCUMENT
