@@ -52,7 +52,11 @@ A pure function with no network calls. Rules run in this order; the first denial
 
 Output: `ALLOW | DENY | APPROVAL_REQUIRED`, reason codes, permission version.
 
-"First-time merchant" is computed from HIAB's own payment records, not from memory recall.
+"First-time merchant" is computed from HIAB's own payment records (completed payments by the same person), not from memory recall. It applies only to merchants not on the trusted list (PLACEHOLDERS.md D-15).
+
+When an agent has several permissions, the request is decided under the one that lets it go furthest (allow, then approval, then deny); ties go to the newest. Every denial is recorded, in rule order; when approval is needed, every reason to ask is recorded.
+
+The code is `evaluate` and `decide` in `packages/policy/src/evaluate.ts`.
 
 ### Trusted merchants
 
