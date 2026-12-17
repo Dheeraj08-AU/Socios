@@ -21,6 +21,8 @@ Updated after each module. Nothing here blocks building the next module.
 | P-13 | The site passkeys belong to | `HIAB_RP_ID=localhost`, `HIAB_RP_ORIGINS=http://localhost:3000` in `.env.example` | The production domain and web app origin | Before deployment |
 | P-14 | Sign-in and agent token lifetimes | Sessions 12 hours; agent tokens 30 days, at most 90 | Confirm or change | Before the API module is used |
 | P-15 | Longest a permission may last | 366 days (`PERMISSION_MAX_DAYS`) | Confirm or change | Before the API module is used |
+| P-16 | First day of a weekly budget | Monday | Confirm or change | Before the API module is used |
+| P-17 | How long an approval request waits | 15 minutes (`APPROVAL_TTL_MS`) | Confirm after user testing | Before the API module is used |
 
 ## Decisions to confirm
 
@@ -42,6 +44,8 @@ Updated after each module. Nothing here blocks building the next module.
 | D-14 | HIAB's own cancellations are announced to C as `payment.decided` with state `CANCELLED` | No other event fits, and C needs it for notifications and memory |
 | D-15 | "First-time merchant" asks for approval only for merchants not on the trusted list | Otherwise the first Rs 40 refill at a trusted shop would need approval, which breaks FR-017's acceptance test |
 | D-16 | If an agent has several permissions, the one that lets the request go furthest is used | Granting a second, narrower permission should not block what the first allows |
+| D-17 | A payment that went through automatically is cancelled at `recheck` if the rules changed since would now ask for approval | Fail closed: a person lowering their approval amount expects it to apply to payments not yet sent |
+| D-18 | Memory's "unusual" hint is asked only when the person has memory switched on | Memory is off by default; nothing about a person goes to Hindsight without it |
 
 ## Not done yet
 

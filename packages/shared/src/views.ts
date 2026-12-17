@@ -121,3 +121,12 @@ export type NotificationView = {
 };
 
 export type AskResponse = { available: boolean; answer?: string; records: PaymentView[] };
+
+/** Response of POST /agent/payments and GET /agent/payments/{id} (specs/api.md, agent interface). */
+export type PaymentDecisionView = {
+  paymentId: string;
+  state: PaymentState;
+  reasons: Reason[];
+  /** Only while the payment waits for the person's approval. */
+  approvalExpiresAt?: string;
+};
