@@ -46,7 +46,7 @@ Import shared code as `#shared` and database code as `#db` (aliases in the root 
 
 ```ts
 // A provides, C calls
-assertNotStopped(tx, personId, agentId): Promise<void>;   // takes the share lock
+assertNotStopped(tx, personId, agentId): Promise<{ version: number }>;   // takes the share lock; throws STATE_CONFLICT when stopped
 recheck(tx, paymentId, options?: { approved?: boolean }): Promise<{ ok: boolean; reasons: Reason[] }>;
 settle(tx, paymentId): Promise<void>;                     // reservation → SETTLED
 release(tx, paymentId): Promise<void>;                    // reservation → RELEASED

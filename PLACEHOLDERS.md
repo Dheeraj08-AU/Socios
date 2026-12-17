@@ -46,6 +46,8 @@ Updated after each module. Nothing here blocks building the next module.
 | D-16 | If an agent has several permissions, the one that lets the request go furthest is used | Granting a second, narrower permission should not block what the first allows |
 | D-17 | A payment that went through automatically is cancelled at `recheck` if the rules changed since would now ask for approval | Fail closed: a person lowering their approval amount expects it to apply to payments not yet sent |
 | D-18 | Memory's "unusual" hint is asked only when the person has memory switched on | Memory is off by default; nothing about a person goes to Hindsight without it |
+| D-19 | A stop covers everything of the person, or one agent; lifting the person-wide stop leaves an agent's own stop on | Matches `stop_states`; a person who stopped one agent on purpose should not have it restarted by accident |
+| D-20 | Disabling an agent cancels its unsent payments (reason `NO_PERMISSION`), and `recheck` refuses payments of a disabled agent or closed account | Otherwise a payment authorized before the agent was disabled could still be sent |
 
 ## Not done yet
 

@@ -296,6 +296,11 @@ export async function recheck(tx: Tx, paymentId: string, options: { approved?: b
   const [payment] = await tx.select().from(payments).where(eq(payments.id, paymentId));
   if (!payment) throw new HiabError('NOT_FOUND', 'Payment not found');
   if (!payment.permissionVersionId) return { ok: false, reasons: [reason('NO_PERMISSION')] };
+  // A disabled agent or closed account sends nothing more.
+  const { rows: owners } = await tx.execute<{ usable: boolean }>(sql`
+    SELECT a.status = 'active' AND pe.status = 'active' AS usable
+    FROM agents a JOIN persons pe ON pe.id = a.person_id WHERE a.id = ${payment.agentId}`);
+  if (owners[0]?.usable !== true) return { ok: false, reasons: [reason('NO_PERMISSION')] };
   const { rows } = await tx.execute<{ permission_id: string }>(sql`SELECT permission_id FROM permission_versions WHERE id = ${payment.permissionVersionId}`);
   const permissionId = rows[0]?.permission_id;
   if (permissionId === undefined) return { ok: false, reasons: [reason('NO_PERMISSION')] };
