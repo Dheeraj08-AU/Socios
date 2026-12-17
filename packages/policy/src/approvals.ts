@@ -3,6 +3,7 @@ import { approvals, outbox, passkeyChallenges, payments, transition, withTx, typ
 import { constantTimeEqual, hashCanonical } from '#crypto';
 import { confirmationOptions, createChallenge, verifyConfirmation, type AuthenticationResponseJSON, type RelyingParty } from '#identity';
 import { audit } from '#audit';
+import { issueEvidence } from '#evidence';
 import { HiabError, type ApprovalView, type Page, type PaymentView } from '#shared';
 import { cancelUnsentPayments } from './cancel.ts';
 import { recheck } from './intake.ts';
@@ -130,7 +131,6 @@ export async function resolveApproval(
   personId: string,
   approvalId: string,
   decision: ApprovalDecision,
-  options: { onAuthorized?: (tx: Tx, paymentId: string) => Promise<void> } = {},
 ): Promise<PaymentView> {
   const approval = await findApproval(tx, personId, approvalId);
   if (approval.state !== 'PENDING') throw new HiabError('STATE_CONFLICT', `This request was already ${approval.state.toLowerCase()}`);
@@ -143,7 +143,9 @@ export async function resolveApproval(
   };
 
   if (decision.decision === 'reject') {
-    const cancelled = await cancelUnsentPayments(tx, eq(payments.id, paymentId), {
+    // Only while it still waits: once approved and authorized, a late reject must not cancel it.
+    // The state condition is checked again on the locked row.
+    const cancelled = await cancelUnsentPayments(tx, and(eq(payments.id, paymentId), eq(payments.state, 'PENDING_APPROVAL')) as SQL, {
       reasonCode: 'APPROVAL_REJECTED',
       actor: `person:${personId}`,
       source: 'approvals',
@@ -187,7 +189,7 @@ export async function resolveApproval(
   }
 
   await transition(tx, paymentId, 'PENDING_APPROVAL', 'AUTHORIZED', { source: 'approvals', reasons: payment.reasons });
-  await options.onAuthorized?.(tx, paymentId);
+  await issueEvidence(tx, paymentId);
   await outbox.add(tx, { kind: 'payment.authorized', personId, dedupeKey: `payment.authorized:${paymentId}`, data: { paymentId } });
   await outbox.add(tx, {
     kind: 'payment.decided',
@@ -213,7 +215,7 @@ export async function expireApprovals(db: Db, limit = 100): Promise<number> {
   let expired = 0;
   for (const approval of due) {
     expired += await withTx(db, async (tx) => {
-      const cancelled = await cancelUnsentPayments(tx, and(eq(payments.id, approval.paymentId), sql`EXISTS (SELECT 1 FROM approvals a WHERE a.id = ${approval.id} AND a.state = 'PENDING' AND a.expires_at <= now())`) as SQL, {
+      const cancelled = await cancelUnsentPayments(tx, and(eq(payments.id, approval.paymentId), eq(payments.state, 'PENDING_APPROVAL'), sql`EXISTS (SELECT 1 FROM approvals a WHERE a.id = ${approval.id} AND a.state = 'PENDING' AND a.expires_at <= now())`) as SQL, {
         reasonCode: 'APPROVAL_EXPIRED',
         actor: 'system:policy',
         source: 'approvals',

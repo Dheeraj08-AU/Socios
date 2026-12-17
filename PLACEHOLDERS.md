@@ -23,6 +23,7 @@ Updated after each module. Nothing here blocks building the next module.
 | P-15 | Longest a permission may last | 366 days (`PERMISSION_MAX_DAYS`) | Confirm or change | Before the API module is used |
 | P-16 | First day of a weekly budget | Monday | Confirm or change | Before the API module is used |
 | P-17 | How long an approval request waits | 15 minutes (`APPROVAL_TTL_MS`) | Confirm after user testing | Before the API module is used |
+| P-18 | How long evidence stays usable | 1 hour (`EVIDENCE_TTL_SECONDS`) | The longest gap between authorizing and sending a payment that is still acceptable | Before deployment |
 
 ## Decisions to confirm
 
@@ -35,10 +36,11 @@ Updated after each module. Nothing here blocks building the next module.
 | D-05 | A merchant not on an allow list is denied. An unverified merchant under a block list or category rule needs your approval (denied if strict) | Allow lists hold only trusted merchants, so nothing else can match. A block or category rule can be dodged by claiming a different ref or category. With no rule, the normal limits apply |
 | D-06 | API error codes: `INVALID_INPUT`, `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `IDEMPOTENCY_CONFLICT`, `STATE_CONFLICT`, `RATE_LIMITED`, `UNAVAILABLE` | Proposed by B; `IDEMPOTENCY_CONFLICT` added because 409 covers two cases |
 | D-07 | `encryptField` and `decryptField` take a second argument naming the column; C must pass it | Stops an encrypted value being copied to another column or row and read there |
-| D-08 | Ed25519 signing keys are built with the evidence module, not the encryption module | They are only used to sign evidence; building them now would mean guessing that module's needs |
+| D-08 | Ed25519 signing keys live in `packages/evidence` (`HIAB_SIGNING_KEYS`, `HIAB_SIGNING_KEY_ACTIVE`), separate from the encryption keys | They are only used to sign evidence. Built in Module 10 |
 | D-09 | The audit log allows one kind of update: rewriting `data_enc` during key rotation | Otherwise a master key protecting audit data could never be revoked (FR-038). The hash covers the decrypted details, so a content change is still caught |
 | D-10 | Audit actions are a fixed list in `#shared` (`AUDIT_ACTIONS`), including C's payment outcome and case actions | So A and C log the same names and history screens can rely on them; C should check the list |
 | D-11 | One agent token at a time: issuing a new one revokes the old | Agents receive only their own token, and a leaked old one stops working |
+| D-23 | Every authorized payment gets its evidence in the same transaction; evidence is refused once the payment is final, after any stop, or if it is not the exact token HIAB stored | An authorized payment without evidence could not be sent; a second, validly signed copy must not count |
 | D-12 | Registering an account says when the email is already used | Simpler sign-up; it lets someone test whether an email has an account. Rate limits in the API module reduce this |
 | D-13 | A permission's per-payment maximum cannot be above its period limit, and an expired or revoked permission cannot be changed (grant a new one) | The first can never be used; the second matches B's screens |
 | D-14 | HIAB's own cancellations are announced to C as `payment.decided` with state `CANCELLED` | No other event fits, and C needs it for notifications and memory |

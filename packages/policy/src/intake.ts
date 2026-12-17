@@ -16,6 +16,7 @@ import {
 } from '#db';
 import { hashCanonical, constantTimeEqual } from '#crypto';
 import { audit } from '#audit';
+import { issueEvidence } from '#evidence';
 import {
   HiabError,
   idempotencyKeySchema,
@@ -41,8 +42,6 @@ export type AgentIdentity = { personId: string; agentId: string };
 export type IntakeOptions = {
   /** Asked for an "unusual" hint only when given; it can only add an approval step. */
   memory?: Memory;
-  /** Extra work in the same transaction once the payment exists, such as issuing evidence. */
-  onAuthorized?: (tx: Tx, paymentId: string) => Promise<void>;
 };
 
 function invalid(what: string, cause: unknown): HiabError {
@@ -249,7 +248,6 @@ export async function requestPayment(
         approvalExpiresAt = opened.expiresAt.toISOString();
       }
       if (state === 'AUTHORIZED') {
-        await options.onAuthorized?.(tx, paymentId);
         await outbox.add(tx, { kind: 'payment.authorized', personId: agent.personId, dedupeKey: `payment.authorized:${paymentId}`, data: { paymentId } });
       }
       await outbox.add(tx, {
@@ -273,6 +271,8 @@ export async function requestPayment(
           unusualHint: unusual,
         },
       });
+      // Signed in the same transaction, so an authorized payment always has its evidence (FR-011).
+      if (state === 'AUTHORIZED') await issueEvidence(tx, paymentId);
       return { paymentId, state, reasons: result.reasons, ...(approvalExpiresAt && { approvalExpiresAt }) };
     });
   } catch (error) {

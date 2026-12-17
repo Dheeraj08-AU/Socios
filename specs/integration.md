@@ -11,7 +11,8 @@ Version 0.1 (draft) · 17 December 2026 · The boundaries between Persons A, B a
 | `packages/shared` | A and C together | Types, Zod schemas, event names |
 | `packages/db` | A | Schema, migrations, `withTx`, `outbox.add` |
 | `packages/policy` | A | Permissions (grant, change, revoke, list), `evaluate`, reservation and stop functions |
-| `packages/crypto` | A | Field encryption, evidence signing |
+| `packages/crypto` | A | Field encryption |
+| `packages/evidence` (`#evidence`) | A | Evidence signing (Ed25519 JWS) and checking; `evidenceForPayment(db, paymentId)` gives C's worker the token to send; `verifyEvidence(db, token, { consume, expected })`; `publicJwks()` |
 | `packages/audit` | A | `audit`, `listAudit`, `verifyAuditChain` |
 | `packages/identity` | A | Accounts, passkeys, sessions, agents and agent tokens |
 | `apps/api` | A | Server, sessions, registers C's route plugins |

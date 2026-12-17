@@ -14,7 +14,8 @@
     "#audit": "./packages/audit/src/index.ts",
     "#identity": "./packages/identity/src/index.ts",
     "#identity/testing": "./packages/identity/test/authenticator.ts",
-    "#policy": "./packages/policy/src/index.ts"
+    "#policy": "./packages/policy/src/index.ts",
+    "#evidence": "./packages/evidence/src/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && next typegen apps/web && tsc -p apps/web/tsconfig.json",

@@ -54,6 +54,14 @@ The hash key cannot be rotated in place: every stored hash would have to be reco
 - An agent has one token: issuing a new one revokes the old. Disabling an agent or closing the account stops its token at once.
 - Email and name are encrypted; accounts are found by `keyedHash('email', …)` of the normalised email.
 
+## Evidence (`packages/evidence`)
+
+- Each authorized payment gets an Ed25519 JWS (`alg: EdDSA`, `typ: hiab-evidence+jwt`) naming the person, agent, payment, merchant, amount, permission version, approval and stop version. It lasts 1 hour (P-18).
+- It is issued in the transaction that authorizes the payment and stored encrypted (context `evidence.jws:<paymentId>`).
+- `verifyEvidence` checks, in order: shape, key ID, signature, issuer and expiry; that it is byte for byte the token HIAB stored; not revoked, not used; no stop since (stop version); the payment is still authorized or in flight and matches every claim; and any fields the caller expects. With `consume` it is used once.
+- Stops, revocations and cancellations revoke unused evidence. Signing keys rotate by adding a new active key and keeping the old one listed until its evidence has expired. Only public keys are published (`/.well-known/jwks.json`).
+- This simulates bank verification. No bank is known to accept it.
+
 ## Audit log (`packages/audit`)
 
 - Every grant, change, revocation, decision, approval, stop, evidence reference, payment outcome and case change is recorded with `audit()` in the same transaction as the change (FR-030).
