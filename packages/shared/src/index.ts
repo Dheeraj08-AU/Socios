@@ -8,3 +8,4 @@ export * from './memory.ts';
 export * from './catalog.ts';
 export * from './audit.ts';
 export * from './errors.ts';
+export * from './permissions.ts';
