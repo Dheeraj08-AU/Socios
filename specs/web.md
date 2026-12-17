@@ -1,0 +1,126 @@
+# HIAB — Web App Specification
+
+Version 0.1 (draft) · 17 December 2026 · Owner **B**. Screens in `apps/web`. Data shapes are in [integration.md](integration.md), routes in [api.md](api.md). This version covers Phase 1; later phases are listed in section 7.
+
+## 1. Principles
+
+- Every amount comes from the server as `Money` in integer minor units and is shown with `Intl.NumberFormat` for its currency. The client never does budget arithmetic; `remaining` is displayed as received.
+- A denial, a pending state or an unknown outcome is never styled as success (FR-015, FR-029).
+- Merchant names, purposes and reasons are rendered as plain text. The verified merchant reference is shown separately from the display name ([security.md](security.md)).
+- No secrets, tokens or payment data in the client bundle, local storage or logs.
+- Works with Hindsight off: nothing in Phase 1 depends on memory.
+
+## 2. Routes
+
+| Path | Screen | Sign-in |
+|---|---|---|
+| `/signin` | Passkey sign-in and registration | No |
+| `/` | Home: active permissions summary, link to grant | Yes |
+| `/agents` | Agents list and registration | Yes |
+| `/permissions` | Permissions list, tabs by status | Yes |
+| `/permissions/new` | Grant form | Yes |
+| `/permissions/new/review` | Review before granting | Yes |
+| `/permissions/[id]` | Permission detail, change, revoke | Yes |
+| `/permissions/[id]/change` | Change form (new version) | Yes |
+
+The app shell has a persistent header with the account menu. The stop button joins the header in Phase 4.
+
+## 3. Screens
+
+### 3.1 Sign-in
+
+- First visit: register a passkey (`POST /auth/register`). Returning: sign in (`POST /auth/login`).
+- If WebAuthn is unavailable, say so plainly; there is no password fallback.
+- Sign out: `POST /auth/logout`, then return to `/signin`.
+
+### 3.2 Agents
+
+- List from `GET /agents`: name, registration date, whether it has a token.
+- Register an agent (`POST /agents`). Issuing a token (`POST /agents/{id}/token`) needs a fresh passkey; the token is shown once with a copy button and never stored by the web app.
+- Needed in Phase 1 because a permission is always granted to one agent (FR-001).
+
+### 3.3 Permissions list (FR-007)
+
+- `GET /permissions`, cursor-paged. Tabs: **Active**, **Expired**, **Revoked**.
+- Each row: agent, per-payment max, period limit and period, **remaining allowance** (only when `periodLimit` is set), valid until, version.
+- Empty state on each tab, with a link to grant from the Active tab.
+
+### 3.4 Grant (FR-002 to FR-006, FR-016)
+
+Fields map one-to-one to `PermissionView`:
+
+| Field | Input | Rule shown to the person |
+|---|---|---|
+| Agent | Select from `/agents` | Required |
+| Per-payment maximum | Amount and currency | Required, above zero |
+| Period limit and period | Optional amount; day, week or month | Both or neither |
+| Valid from, valid to | Date and time | `validTo` after `validFrom` |
+| Approval threshold | Amount | Payments above it ask you first |
+| Merchants | Any, allow list or block list | List required unless Any |
+| Categories | Any, allow list or block list | List required unless Any |
+
+Client checks are for convenience only; the server validates everything (FR-035) and its `400` messages are shown next to the fields.
+
+### 3.5 Review before granting (FR-002)
+
+- Plain-language summary of the scope, person, agent and validity, for example: "Agent *Grocery bot* may spend up to ₹500 per payment and ₹2,000 per week at FreshMart only, until 31 Jan. Payments above ₹300 need your approval."
+- **Grant** triggers a fresh passkey, then `POST /permissions`. **Back** keeps the form values.
+- After granting, open the new permission's detail page.
+
+### 3.6 Permission detail, change and revoke (FR-007, FR-022)
+
+- Shows every term, status, version and remaining allowance.
+- **Change** opens the form prefilled; saving needs a fresh passkey and calls `POST /permissions/{id}/versions`. The detail page then shows the new version number.
+- **Revoke** asks for confirmation (no passkey, so revoking stays easy), then calls `POST /permissions/{id}/revoke`. The permission moves to the Revoked tab and offers no actions.
+- Expired and revoked permissions are read-only.
+
+## 4. States and errors
+
+| Case | Shown as |
+|---|---|
+| Loading | Skeleton rows; no layout shift |
+| `400` | Field messages from the server |
+| `401` | Return to `/signin`, then back to the same page |
+| `403` | "You can't do this" with the server message |
+| `404` | Not-found page with a link to the list |
+| `409` | "This changed since you opened it"; reload the item |
+| `429` | "Too many attempts, try again shortly" |
+| `503` | "We can't check this safely right now"; nothing is assumed done |
+| Network error | Same as `503`; offer retry |
+
+Every error view shows the `requestId` in small text for support.
+
+## 5. Accessibility and usability (NFR-04)
+
+- WCAG 2.2 AA: labels on every input, visible focus, keyboard-only paths through every flow, contrast checked.
+- Status is shown with text, never colour alone.
+- Amounts are read out with their currency by screen readers.
+- Mobile first; installable PWA with a manifest and icons. Offline shows a notice; no action is queued offline.
+
+## 6. End-to-end test T-01 (Playwright)
+
+1. Register a passkey with a virtual authenticator and sign in.
+2. Register an agent.
+3. Grant a permission with a period limit, merchant allow list and approval threshold; the review screen shows all terms.
+4. The permission appears under Active with the full allowance remaining.
+5. Change the per-payment maximum; the detail page shows version 2 and the new value.
+6. Revoke it; it appears under Revoked with no actions.
+
+Runs first against mocks, then against A's API at the Phase 1 checkpoint.
+
+## 7. Later phases (outline)
+
+| Phase | Screens | Data |
+|---|---|---|
+| 2 | Payment list and states | `PaymentView` |
+| 3 | Approval request, approve or reject with passkey, notification | `ApprovalView`, `NotificationView` |
+| 4 | Stop button, in-flight list, reactivation with passkey | `StopView` |
+| 5 | History with reasons, upcoming and recurring, alerts, cases, ask box, AI summary label, memory on/off | `PaymentView`, `RecurringView`, `CaseView`, `AskResponse` |
+| 6 | Usability and accessibility review | — |
+
+## 8. Open questions for A
+
+- Passkey approach: library, how the fresh assertion is sent with grant, change and approve, and session handling (slice 0).
+- `POST /permissions/{id}/revoke` response: does it list affected agents and outstanding authorizations (FR-022)?
+- Supported currencies for the first version (INR only?).
+- Is `GET /agents` part of Phase 1 on the server?
