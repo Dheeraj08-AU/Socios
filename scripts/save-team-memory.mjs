@@ -1,5 +1,12 @@
+
 const url = process.env.HINDSIGHT_MCP_URL;
 const key = process.env.HINDSIGHT_API_KEY;
+
+if (!url || !key) {
+  throw new Error(
+    "Missing HINDSIGHT_MCP_URL or HINDSIGHT_API_KEY."
+  );
+}
 
 const response = await fetch(url, {
   method: "POST",
@@ -27,6 +34,10 @@ const response = await fetch(url, {
     }
   })
 });
+
+if (!response.ok) {
+  throw new Error(`Hindsight HTTP error: ${response.status}`);
+}
 
 console.log("HTTP:", response.status);
 console.log(await response.text());

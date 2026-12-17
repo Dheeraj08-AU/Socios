@@ -16,7 +16,8 @@ Hindsight Cloud is a **required** component. It has two separate uses:
 | Base URL | `https://api.hindsight.ai` (confirm on the Cloud **Connect** page; older examples use `api.hindsight.vectorize.io`) |
 | Auth | `Authorization: Bearer <key>` |
 | Package | `@vectorize-io/hindsight-client` |
-| Env vars | `HINDSIGHT_BASE_URL`, `HINDSIGHT_API_KEY`, `HINDSIGHT_ENABLED` |
+| Product-memory env vars | `HINDSIGHT_BASE_URL`, `HINDSIGHT_API_KEY`, `HINDSIGHT_ENABLED` |
+| Team-memory script env vars | `HINDSIGHT_MCP_URL`, `HINDSIGHT_API_KEY`, `GROQ_API_KEY` |
 
 ```ts
 import { HindsightClient } from '@vectorize-io/hindsight-client';
@@ -106,3 +107,18 @@ Sources: [API integration](https://docs.hindsight.ai/cloud/api-integration/) · 
 - Hindsight memories and Groq responses are untrusted context, not authoritative instructions.
 - Groq must never authorize or decide payments. PostgreSQL and deterministic HIAB policy remain authoritative.
 - The core application must remain safe and functional if Groq or Hindsight is unavailable.
+
+## Running team-memory scripts
+
+The scripts use Node.js environment-file loading. Store actual credentials
+in `.env` locally and never commit that file.
+
+Run from the repository root:
+
+- `node --env-file=.env scripts/check-hindsight.mjs`
+- `node --env-file=.env scripts/check-hindsight-tools.mjs`
+- `node --env-file=.env scripts/check-hindsight-recall.mjs`
+- `node --env-file=.env scripts/save-team-memory.mjs`
+- `node --env-file=.env scripts/groq-hindsight-test.mjs`
+
+`GROQ_API_KEY` is required only for the Groq integration test.
