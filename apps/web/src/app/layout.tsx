@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import type { ReactNode } from 'react';
+import { MainNav } from './main-nav.tsx';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -11,9 +12,13 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#14532d',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#0b1210' },
+  ],
   width: 'device-width',
   initialScale: 1,
+  viewportFit: 'cover',
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
@@ -26,22 +31,21 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <a className="skip-link" href="#main">
           Skip to content
         </a>
-        <header className="app-header">
-          <Link href="/" className="app-name">
-            HIAB
-          </Link>
-          <nav aria-label="Main">
-            <ul>
-              <li>
-                <Link href="/permissions">Permissions</Link>
-              </li>
-              <li>
-                <Link href="/agents">Agents</Link>
-              </li>
-            </ul>
-          </nav>
+        <header className="topbar">
+          <div className="topbar-inner">
+            <Link href="/" className="brand" aria-label="HIAB home">
+              <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+                <rect width="32" height="32" rx="8" />
+                <path d="M16 7 9 10v5c0 4 3 7.4 7 8.5 4-1.1 7-4.5 7-8.5v-5l-7-3Z" />
+              </svg>
+              <span>HIAB</span>
+            </Link>
+            <MainNav />
+          </div>
         </header>
-        <main id="main">{children}</main>
+        <main id="main" className="content">
+          {children}
+        </main>
       </body>
     </html>
   );
