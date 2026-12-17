@@ -30,7 +30,9 @@ Version 0.1 (draft) · PostgreSQL 18 or newer. The schema is in `packages/db/mig
 | recurring | person_id, agent_id, merchant_ref, amount, currency, frequency, next_charge_at, provider_ref 🔒, status, cancellation_status | |
 | cases | person_id, payment_id (nullable), kind, state, provider_txn 🔒 | |
 | notifications | person_id, case_id, channel, title, body, link, state, attempts, read_at | |
-| audit_log | person_id, actor, action, subject, data 🔒, prev_hash, hash | Append-only, hash-chained |
+| sessions | person_id, token_hash, expires_at, revoked_at | Only a hash of the cookie value |
+| passkey_challenges | challenge, purpose, person_id, binding, expires_at, used_at | Single use; `binding` is a hash of what is approved |
+| audit_log | person_id, actor, action, subject, data 🔒, prev_hash, hash | Append-only, hash-chained per person; unique (person_id, prev_hash) |
 | push_subscriptions | person_id, endpoint 🔒, keys 🔒 | For web push |
 | outbox | kind, person_id, payload, dedupe_key, attempts, done_at | Provider, memory, notification side effects |
 
@@ -38,7 +40,7 @@ Version 0.1 (draft) · PostgreSQL 18 or newer. The schema is in `packages/db/mig
 
 - A database trigger stops `reserved + settled` growing past the limit. Lowering a limit below current use is allowed.
 - Amounts are `bigint` minor units, greater than zero.
-- The application role cannot `UPDATE` or `DELETE` `payment_events` or `audit_log`.
+- The application role cannot `UPDATE` or `DELETE` `payment_events` or `audit_log`. The one exception is rewriting `audit_log.data_enc` during key rotation; every other column stays fixed.
 - Every person-owned query filters by `person_id`; row-level security backs it up.
 
 ## Retention

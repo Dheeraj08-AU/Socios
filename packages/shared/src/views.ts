@@ -38,6 +38,12 @@ export type PaymentView = {
   approval?: 'auto' | 'approved' | 'rejected' | 'expired';
 };
 
+/** Response of GET /me and of signing in. */
+export type MeView = { id: string; email: string; displayName: string; memoryEnabled: boolean };
+
+/** Response of GET /agent/scope: what the agent may spend right now. Only its own active permissions. */
+export type AgentScopeView = { agentId: string; name: string; stopped: boolean; permissions: PermissionView[] };
+
 export type ApprovalView = { id: string; payment: PaymentView; expiresAt: string; challenge: string };
 
 export type ListMode = 'allow' | 'block' | 'any';
@@ -121,3 +127,12 @@ export type NotificationView = {
 };
 
 export type AskResponse = { available: boolean; answer?: string; records: PaymentView[] };
+
+/** Response of POST /agent/payments and GET /agent/payments/{id} (specs/api.md, agent interface). */
+export type PaymentDecisionView = {
+  paymentId: string;
+  state: PaymentState;
+  reasons: Reason[];
+  /** Only while the payment waits for the person's approval. */
+  approvalExpiresAt?: string;
+};

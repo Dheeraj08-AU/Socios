@@ -6,3 +6,6 @@ export * from './events.ts';
 export * from './views.ts';
 export * from './memory.ts';
 export * from './catalog.ts';
+export * from './audit.ts';
+export * from './errors.ts';
+export * from './permissions.ts';

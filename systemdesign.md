@@ -52,7 +52,11 @@ A pure function with no network calls. Rules run in this order; the first denial
 
 Output: `ALLOW | DENY | APPROVAL_REQUIRED`, reason codes, permission version.
 
-"First-time merchant" is computed from HIAB's own payment records, not from memory recall.
+"First-time merchant" is computed from HIAB's own payment records (completed payments by the same person), not from memory recall. It applies only to merchants not on the trusted list (PLACEHOLDERS.md D-15).
+
+When an agent has several permissions, the request is decided under the one that lets it go furthest (allow, then approval, then deny); ties go to the newest. Every denial is recorded, in rule order; when approval is needed, every reason to ask is recorded.
+
+The code is `evaluate` and `decide` in `packages/policy/src/evaluate.ts`.
 
 ### Trusted merchants
 
@@ -68,7 +72,8 @@ The merchant ref, name and category in a payment request are only what the agent
 - Money is an integer in minor units with an ISO 4217 currency code.
 - Each permission period has one `budget_periods` row. Evaluation takes `SELECT ... FOR UPDATE` on it, so concurrent requests queue.
 - A reservation is created with the decision and ends exactly once: `SETTLED` or `RELEASED`.
-- Period boundaries use the timezone stored on the permission.
+- Period boundaries use the timezone stored on the permission: days start at local midnight, weeks on Monday, months on the 1st. A permission without a period limit has one budget period for its whole validity, so its spending is still tracked.
+- The limit follows the permission's current version. Lowering it below what is used is allowed and blocks further spending.
 - `(agent_id, idempotency_key)` is unique. A repeat returns the original result; the same key with different content returns a conflict.
 
 Lock order everywhere: stop state → permission → budget period → payment. A fixed order avoids deadlocks.
@@ -113,7 +118,8 @@ Reservations are held in `PENDING_APPROVAL`, `AUTHORIZED`, `SUBMITTING`, `UNKNOW
 - In the same operation: cancel pending approvals and unsent payments, release their reservations, invalidate unused evidence.
 - Payments already `SUBMITTING` or `UNKNOWN` are listed as in flight, with cancellation requested only if the adapter supports it.
 - Recurring arrangements are listed separately with their cancellation status. They are never shown as cancelled without provider confirmation.
-- Reactivation needs a passkey. Revoked permissions stay revoked.
+- Reactivation needs a passkey. Revoked permissions stay revoked, cancelled payments stay cancelled, and each new request is evaluated again. Lifting the person-wide stop does not lift a stop on one agent.
+- Disabling an agent or closing an account also cancels its unsent payments (`disableAgentAndCancel`, `closeAccountWithStop` in `packages/policy`).
 - The kill switch does not depend on the agent, Hindsight or the job queue.
 
 ## 7. Recovery and rollback

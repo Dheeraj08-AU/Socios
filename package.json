@@ -9,7 +9,15 @@
   "imports": {
     "#shared": "./packages/shared/src/index.ts",
     "#db": "./packages/db/src/index.ts",
-    "#db/testing": "./packages/db/test/harness.ts"
+    "#db/testing": "./packages/db/test/harness.ts",
+    "#crypto": "./packages/crypto/src/index.ts",
+    "#audit": "./packages/audit/src/index.ts",
+    "#identity": "./packages/identity/src/index.ts",
+    "#identity/testing": "./packages/identity/test/authenticator.ts",
+    "#policy": "./packages/policy/src/index.ts",
+    "#evidence": "./packages/evidence/src/index.ts",
+    "#api": "./apps/api/src/index.ts",
+    "#mcp": "./apps/mcp/src/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && next typegen apps/web && tsc -p apps/web/tsconfig.json",
@@ -17,12 +25,20 @@
     "test": "vitest run",
     "check": "npm run typecheck && npm run lint && npm test",
     "db:migrate": "node packages/db/src/cli-migrate.ts",
+    "crypto:keygen": "node packages/crypto/src/cli-keygen.ts",
+    "api:start": "node --env-file-if-exists=.env apps/api/src/server.ts",
+    "mcp:start": "node apps/mcp/src/main.ts",
     "web:dev": "next dev apps/web",
     "web:build": "next build apps/web",
     "web:start": "next start apps/web"
   },
   "dependencies": {
+    "@fastify/cookie": "^11.1.6",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@simplewebauthn/server": "^14.2.1",
     "drizzle-orm": "^0.45.4",
+    "fastify": "^5.12.10",
+    "jose": "^6.3.1",
     "next": "^16.5.3",
     "pg": "^8.23.1",
     "react": "^19.3.1",
