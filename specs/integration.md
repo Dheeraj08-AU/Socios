@@ -36,7 +36,9 @@ type PaymentIntent = {
 };
 ```
 
-`AUTHORIZED → CANCELLED` is A's (stop, revoke, expiry). Both sides change state only through `transition(tx, paymentId, from, to)` in `packages/db`, which rejects a stale `from`.
+`AUTHORIZED → CANCELLED` is A's (stop, revoke, expiry). Both sides change state only through `transition(tx, paymentId, from, to, { source, detail?, reasons? })` in `packages/db`, which rejects a stale `from`. New payments are made with `createPayment(tx, payment, source)`.
+
+Import shared code as `#shared` and database code as `#db` (aliases in the root `package.json`). The `Memory` interface and its `nullMemory` stub are in `#shared`.
 
 ## 3. Function contracts
 
@@ -88,18 +90,23 @@ Paths and errors are in [api.md](api.md). Lists return `{ items, nextCursor }`.
 
 ```ts
 type PaymentView = {
-  id: string; agentName: string; merchantName: string; category?: string;
+  id: string; agentName: string; merchantRef: string; merchantName: string;
+  merchantVerified: boolean; category?: string;
   amount: Money; purpose: string; state: PaymentState; reasons: Reason[];
   createdAt: string; permissionId?: string; approval?: 'auto' | 'approved' | 'rejected' | 'expired';
 };
 type ApprovalView = { id: string; payment: PaymentView; expiresAt: string; challenge: string };
 type PermissionView = {
   id: string; agentId: string; status: 'active' | 'expired' | 'revoked'; version: number;
+  timezone: string; strictMetadata: boolean;
   perPaymentMax: Money; periodLimit?: Money; remaining?: Money; period?: 'day' | 'week' | 'month';
   validFrom: string; validTo: string; approvalThreshold: Money;
   merchants: { mode: 'allow' | 'block' | 'any'; list: string[] };
   categories: { mode: 'allow' | 'block' | 'any'; list: string[] };
 };
+type AgentView = { id: string; name: string; status: 'active' | 'disabled'; createdAt: string; hasActiveToken: boolean };
+type MerchantView = { ref: string; name: string; category?: string; verified: boolean };
+type RevokeResult = { permission: PermissionView; agent: AgentView; outstanding: PaymentView[] };
 type StopView = { stopped: boolean; agentId?: string; inFlight: PaymentView[]; recurring: RecurringView[] };
 type RecurringView = {
   id: string; merchantName: string; amount?: Money; frequency?: string; nextChargeAt?: string;
@@ -109,6 +116,8 @@ type CaseView = { id: string; kind: string; status: 'open' | 'investigating' | '
 type NotificationView = { id: string; title: string; body: string; link: string; readAt?: string; createdAt: string };
 type AskResponse = { available: boolean; answer?: string; records: PaymentView[] };
 ```
+
+Categories are a fixed list (`CATEGORIES` in `#shared`). The API is served under `/v1` on the same origin as the web app.
 
 The first version polls approvals and notifications every 5 seconds while the app is open; web push covers a closed app.
 

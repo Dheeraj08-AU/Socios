@@ -12,6 +12,8 @@ Owners: **A** access, policy, encryption, keys, audit · **B** browser security 
 | Stolen agent token | Short expiry, hashed storage, revocation, kill switch |
 | Account takeover | Passkeys, fresh assertion for risky actions, alerts on changes |
 | Misleading merchant or purpose text | Plain-text rendering, length limits, verified merchant reference shown separately |
+| Agent claiming another shop's name or ID | Trusted merchant list supplies name, category and payee; only listed merchants can be allow-listed |
+| Script injection in the web app | Content security policy set by B, violation reports to `/v1/csp-reports` |
 | Double spend or replay | Row locks, idempotency keys, single-use evidence |
 | Forged webhook | Signature over raw body, event dedupe, confirm by status query |
 | Poisoned memory | Memory cannot allow anything; treated as untrusted text |

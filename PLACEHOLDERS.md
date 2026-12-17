@@ -1,0 +1,33 @@
+# HIAB — Placeholders and Open Confirmations (Person A)
+
+Updated after each module. Nothing here blocks building the next module.
+
+## Placeholders in use
+
+| # | Item | Placeholder | Needed from you | By |
+|---|---|---|---|---|
+| P-01 | Team member names | Person A, B, C | Real names | Before co-working |
+| P-02 | Database | `DATABASE_URL` in `.env.example`; tests use a throwaway local PostgreSQL | A PostgreSQL 18+ server for staging | Before deployment |
+| P-03 | Memory for new accounts | Off until the person turns it on | Confirm, or make it on by default | Identity module |
+| P-04 | Person C's database schema | C's tables in `packages/db/migrations/0001_init.sql` are drafted from `specs/data-model.md` | C's schema, to compare and merge | Before C starts coding |
+| P-05 | Where each person's Hindsight bank ID is stored | No column yet | C to say what they need | Before C's memory work |
+| P-06 | Record of processed provider webhooks, so repeats are ignored | No table yet | C to say what they need | Before C's payment work |
+| P-07 | Trusted merchant list entries | Table is empty | Which merchants to trust, and who maintains the list | Before the policy module is used |
+| P-08 | Category list | 11 categories in `packages/shared/src/catalog.ts` | Confirm or change | Permissions module |
+
+## Decisions to confirm
+
+| # | Decision | Why |
+|---|---|---|
+| D-01 | `NEEDS_REVIEW` can move to `SUCCEEDED` or `FAILED` | Without an exit, its reserved money would be held for ever |
+| D-02 | Lowering a budget below what is already used is allowed; further spending is blocked | A plain database check would refuse the lower limit |
+| D-03 | `transition` takes a fourth argument saying who made the change; C must use it | Needed for the payment history |
+| D-04 | One root `package.json` with `#shared` and `#db` imports instead of npm workspaces | The `D:` drive is FAT32, which cannot hold workspace links |
+| D-05 | A merchant not on the trusted list needs your approval (denied if strict) when a merchant or category rule applies | The agent's claim alone cannot satisfy a rule. With no rule, the normal limits apply |
+
+## Not done yet
+
+- Row-level security (planned with the API module) and database role grants (deployment).
+- CI pipeline.
+- Data retention periods (open question OQ-11).
+- Review of Person A's code by Person C.
