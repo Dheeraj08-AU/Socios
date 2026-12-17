@@ -13,7 +13,8 @@
     "#crypto": "./packages/crypto/src/index.ts",
     "#audit": "./packages/audit/src/index.ts",
     "#identity": "./packages/identity/src/index.ts",
-    "#identity/testing": "./packages/identity/test/authenticator.ts"
+    "#identity/testing": "./packages/identity/test/authenticator.ts",
+    "#policy": "./packages/policy/src/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && next typegen apps/web && tsc -p apps/web/tsconfig.json",
