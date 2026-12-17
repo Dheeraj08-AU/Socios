@@ -1,10 +1,10 @@
 # HIAB — Interface Specification
 
-Version 0.1 (draft) · JSON over HTTPS, base `/v1`. Schemas are defined once in Zod and published as OpenAPI. A owns the server, B consumes it. Response types are in [integration.md](integration.md).
+Version 0.1 (draft) · JSON over HTTPS, base `/v1`. Schemas are defined once in Zod and published as OpenAPI. A owns the server, B consumes it. The API is served on the same origin as the web app. Response types are in [integration.md](integration.md).
 
 | Routes | Implemented by |
 |---|---|
-| Sign-in, `/me`, `/agents`, `/permissions`, `/stop`, `/approvals`, `/payments` reads, agent routes, `/verify`, JWKS | A |
+| Sign-in, `/me`, `/agents`, `/merchants`, `/categories`, `/csp-reports`, `/permissions`, `/stop`, `/approvals`, `/payments` reads, agent routes, `/verify`, JWKS | A |
 | `/upcoming`, `/cases`, `/notifications`, `/push/subscriptions`, `/webhooks`, `/ask`, agent context | C (route plugins registered by A) |
 
 ## Agent interface (scoped bearer token)
@@ -41,9 +41,10 @@ Agents have no tool to approve, change permissions, lift a stop or reach Hindsig
 
 | Method and path | Purpose | Fresh passkey |
 |---|---|---|
-| `GET/POST /permissions` | List, grant | Grant |
+| `GET/POST /permissions` | List (`?status=active\|expired\|revoked`), grant | Grant |
+| `GET /permissions/{id}` | One permission | No |
 | `POST /permissions/{id}/versions` | Change terms | Yes |
-| `POST /permissions/{id}/revoke` | Revoke | No |
+| `POST /permissions/{id}/revoke` | Revoke; returns `RevokeResult` | No |
 | `POST /stop` | Kill switch | No (stopping must be easy) |
 | `POST /stop/release` | Reactivate | Yes |
 | `GET /approvals`, `POST /approvals/{id}` | Resolve requests | To approve |
@@ -53,7 +54,9 @@ Agents have no tool to approve, change permissions, lift a stop or reach Hindsig
 | `POST /ask` | Question answered with memory | No |
 | `POST /auth/register`, `POST /auth/login`, `POST /auth/logout` | Passkey sign-in | Is the passkey |
 | `GET/PATCH/DELETE /me` | Profile, memory on/off, close account | To close |
-| `GET/POST /agents`, `POST /agents/{id}/token` | Register agents, issue tokens | Yes to issue |
+| `GET/POST /agents`, `POST /agents/{id}/token` | List (`AgentView`), register, issue tokens | Yes to issue |
+| `GET /merchants?q=` | Search merchants by name (`MerchantView`) | No |
+| `GET /categories` | Fixed category list | No |
 | `GET /stop` | Current stop state and in-flight items | No |
 | `GET /notifications`, `POST /notifications/{id}/read` | Notification list | No |
 | `POST /push/subscriptions` | Enable web push | No |
@@ -61,7 +64,15 @@ Agents have no tool to approve, change permissions, lift a stop or reach Hindsig
 ## Other
 
 - `POST /webhooks/{provider}`: signature verified, deduplicated by event ID.
+- `POST /csp-reports`: browser content security policy reports. No session; size and rate limited; returns 204. The web app names it in a `Reporting-Endpoints` header.
 - `POST /verify`: checks evidence. `GET /.well-known/jwks.json`: public keys.
+
+## Sign-in, currencies and merchants
+
+- Passkeys use SimpleWebAuthn. The session is an `HttpOnly`, `Secure`, `SameSite=Strict` cookie. Each fresh assertion answers a new challenge tied to that action.
+- The first version accepts `INR` only.
+- `POST /permissions` and new versions return `400` if an allow list contains a merchant that is not on the trusted list.
+- `GET /merchants` returns trusted merchants (`verified: true`), then refs seen in this person's own payment requests (`verified: false`).
 
 ## Errors
 
