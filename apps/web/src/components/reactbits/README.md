@@ -4,8 +4,8 @@ Copied unchanged from [React Bits](https://reactbits.dev) (TypeScript + CSS vari
 
 | Component | Source |
 |---|---|
-| `Aurora` | https://reactbits.dev/r/Aurora-TS-CSS.json |
 | `GradientText` | https://reactbits.dev/r/GradientText-TS-CSS.json |
+| `ShapeGrid` | https://reactbits.dev/r/ShapeGrid-TS-CSS.json |
 | `ShinyText` | https://reactbits.dev/r/ShinyText-TS-CSS.json |
 | `SpotlightCard` | https://reactbits.dev/r/SpotlightCard-TS-CSS.json |
 

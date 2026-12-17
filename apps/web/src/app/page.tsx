@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Gradient, HeroAurora, Shiny, Spotlight } from '../components/effects.tsx';
+import { Gradient, Shiny, Spotlight } from '../components/effects.tsx';
 
 const STEPS = [
   {
@@ -28,14 +28,13 @@ export default function HomePage() {
   return (
     <>
       <section className="hero" aria-labelledby="home-title">
-        <div className="hero-bg" aria-hidden="true">
-          <HeroAurora />
-        </div>
         <p className="eyebrow">
           <Shiny>Spending control for AI agents</Shiny>
         </p>
         <h1 id="home-title">
-          Your agents&apos; spending, <Gradient>on your terms</Gradient>
+          Your agents&apos; spending,
+          <br />
+          <Gradient>on your terms</Gradient>
         </h1>
         <p className="lead">Decide which agent may spend, how much, where and until when.</p>
         <div className="actions">

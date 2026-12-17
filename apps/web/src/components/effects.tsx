@@ -1,8 +1,8 @@
 'use client';
 
 import { useSyncExternalStore, type ReactNode } from 'react';
-import Aurora from './reactbits/Aurora/Aurora.tsx';
 import GradientText from './reactbits/GradientText/GradientText.tsx';
+import ShapeGrid from './reactbits/ShapeGrid/ShapeGrid.tsx';
 import ShinyText from './reactbits/ShinyText/ShinyText.tsx';
 import SpotlightCard from './reactbits/SpotlightCard/SpotlightCard.tsx';
 
@@ -35,19 +35,21 @@ function useDarkScheme(): boolean {
   );
 }
 
-/** Animated aurora behind the home page hero. Decorative only. */
-export function HeroAurora() {
+/** Slowly drifting hexagon grid that fills the window behind every page. Decorative only. */
+export function PageBackdrop() {
   const hydrated = useHydrated();
   const dark = useDarkScheme();
   if (!hydrated) return null;
   return (
-    <Aurora
-      colorStops={dark ? ['#14532d', '#4ade80', '#0e7490'] : ['#86efac', '#34d399', '#67e8f9']}
-      lightMode={!dark}
-      amplitude={0.9}
-      blend={0.55}
-      speed={0.6}
-      opacity={0.85}
+    <ShapeGrid
+      shape="hexagon"
+      cellSize={44}
+      direction="diagonal"
+      speed={0.35}
+      lineColor={dark ? '#1d3b2e' : '#cfe3d8'}
+      hoverColor={dark ? '#22c55e' : '#86efac'}
+      glow={0.25}
+      fade={0.9}
     />
   );
 }
