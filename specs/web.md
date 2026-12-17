@@ -61,6 +61,15 @@ Fields map one-to-one to `PermissionView`:
 
 Client checks are for convenience only; the server validates everything (FR-035) and its `400` messages are shown next to the fields.
 
+**Choosing merchants.** Policy matches on the verified `merchant.ref`, never on the display name (FR-005, [security.md](security.md)), so the person never types an ID:
+
+- A search box looks up merchants by name and shows each result as name plus ref, for example "FreshMart · `freshmart`". Picking one stores the ref; the list shows both.
+- Sources, in order: merchants already seen in this person's payment requests, then the provider's merchant directory where the provider has one.
+- A merchant that cannot be found cannot be added to an allow list. A block list may hold a ref entered by hand, marked "unverified".
+- Categories come from a fixed list served by the API, not free text.
+
+This needs a lookup route from A, proposed as `GET /merchants?q=` returning `{ ref, name, verified }` (section 8).
+
 ### 3.5 Review before granting (FR-002)
 
 - Plain-language summary of the scope, person, agent and validity, for example: "Agent *Grocery bot* may spend up to ₹500 per payment and ₹2,000 per week at FreshMart only, until 31 Jan. Payments above ₹300 need your approval."
@@ -100,11 +109,12 @@ Every error view shows the `requestId` in small text for support.
 ## 6. End-to-end test T-01 (Playwright)
 
 1. Register a passkey with a virtual authenticator and sign in.
-2. Register an agent.
-3. Grant a permission with a period limit, merchant allow list and approval threshold; the review screen shows all terms.
+2. Register two agents and issue a token for each.
+3. Grant a permission to the first agent with a period limit, merchant allow list and approval threshold; the review screen shows all terms.
 4. The permission appears under Active with the full allowance remaining.
-5. Change the per-payment maximum; the detail page shows version 2 and the new value.
-6. Revoke it; it appears under Revoked with no actions.
+5. Using the second agent's token: `GET /agent/scope` lists no permission, and a `POST /agent/payments` that the first agent's permission would allow returns `DENIED` with a reason. The first agent's remaining allowance is unchanged (FR-001).
+6. Change the per-payment maximum; the detail page shows version 2 and the new value.
+7. Revoke it; it appears under Revoked with no actions, and the same request from the first agent is now `DENIED`.
 
 Runs first against mocks, then against A's API at the Phase 1 checkpoint.
 
@@ -113,7 +123,7 @@ Runs first against mocks, then against A's API at the Phase 1 checkpoint.
 | Phase | Screens | Data |
 |---|---|---|
 | 2 | Payment list and states | `PaymentView` |
-| 3 | Approval request, approve or reject with passkey, notification | `ApprovalView`, `NotificationView` |
+| 3 | Approval request, approve with a fresh passkey, reject without one, notification | `ApprovalView`, `NotificationView` |
 | 4 | Stop button, in-flight list, reactivation with passkey | `StopView` |
 | 5 | History with reasons, upcoming and recurring, alerts, cases, ask box, AI summary label, memory on/off | `PaymentView`, `RecurringView`, `CaseView`, `AskResponse` |
 | 6 | Usability and accessibility review | — |
@@ -124,3 +134,53 @@ Runs first against mocks, then against A's API at the Phase 1 checkpoint.
 - `POST /permissions/{id}/revoke` response: does it list affected agents and outstanding authorizations (FR-022)?
 - Supported currencies for the first version (INR only?).
 - Is `GET /agents` part of Phase 1 on the server?
+- Merchant lookup `GET /merchants?q=` and a category list endpoint (section 3.4).
+- Is the API on the same origin as the web app? This sets `connect-src` (section 9).
+
+## 9. Browser security
+
+B's controls from [security.md](security.md): content security policy, safe rendering, no secrets in the client.
+
+### Content security policy
+
+Sent on every HTML response by Next.js middleware, with a fresh random nonce per request:
+
+```text
+default-src 'self';
+script-src 'self' 'nonce-{nonce}' 'strict-dynamic';
+style-src 'self' 'nonce-{nonce}';
+img-src 'self' data: blob:;
+font-src 'self';
+connect-src 'self';
+manifest-src 'self';
+worker-src 'self';
+object-src 'none';
+base-uri 'none';
+form-action 'self';
+frame-ancestors 'none';
+require-trusted-types-for 'script';
+upgrade-insecure-requests;
+report-to csp
+```
+
+- No `unsafe-inline` or `unsafe-eval` outside local development. Next.js scripts and styles carry the nonce.
+- `connect-src 'self'` assumes the API is served under `/v1` on the same origin. If not, add only the API origin.
+- No third-party scripts, fonts, analytics or iframes in the first version, so no other origins are allowed.
+- Violations go to a `csp` reporting endpoint (A's API). New policy changes ship as `Content-Security-Policy-Report-Only` first, then enforce.
+- A Playwright check fails the build if the header is missing or loses a directive.
+
+### Other headers
+
+| Header | Value |
+|---|---|
+| `Strict-Transport-Security` | `max-age=63072000; includeSubDomains` (deployment) |
+| `X-Content-Type-Options` | `nosniff` |
+| `Referrer-Policy` | `no-referrer` |
+| `Permissions-Policy` | `camera=(), microphone=(), geolocation=(), payment=(), publickey-credentials-get=(self), publickey-credentials-create=(self)` |
+| `Cross-Origin-Opener-Policy` | `same-origin` |
+
+### Rendering and storage
+
+- Text from agents, merchants and the provider is rendered as text by React. No `dangerouslySetInnerHTML`, no Markdown or HTML rendering of that text; a lint rule enforces it.
+- Links in notifications are app-relative paths only; anything else is dropped.
+- The session lives in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie set by A's API. Nothing sensitive goes in local storage, session storage or the service worker cache; the service worker caches the app shell only, never API responses.
