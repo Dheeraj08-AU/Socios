@@ -5,15 +5,18 @@ Mock API responses for building screens before A's and C's routes exist ([specs/
 | File | Covers |
 |---|---|
 | `agents.ts` | `GET /agents`: active with a token, active without one, disabled; empty list |
-| `permissions.ts` | `GET /permissions?status=`, `GET /permissions/{id}`: active with and without a period limit, expired, revoked; empty list |
+| `permissions.ts` | `GET /permissions?status=`, `GET /permissions/{id}`: active with an allow list and weekly budget, active with a block list and no period limit, expired with strict mode on, revoked; empty list |
 | `merchants.ts` | `GET /merchants?q=`: trusted merchants and an unverified look-alike with the same name |
-| `payments.ts` | `PaymentView` in every `PaymentState`, plus one with untrusted text for rendering tests |
-| `responses.ts` | `RevokeResult` with outstanding payments; one error body per status in [specs/api.md](../../../../specs/api.md) |
+| `payments.ts` | `PaymentView` in every `PaymentState`; an unverified merchant denied by an allow list; one with untrusted text for rendering tests |
+| `responses.ts` | `RevokeResult` with an outstanding payment; one error body per code in `API_ERROR_CODES` |
 
 Categories come from `CATEGORIES` in `#shared`. There is no fixture for `GET /me` until its response type is in the contract.
 
+Fixtures follow the rules in [specs/api.md](../../../../specs/api.md) (Errors, Formats) and [systemdesign.md](../../../../systemdesign.md) section 2:
+
+- Timestamps are UTC with a `Z` suffix.
+- `remaining` appears only on an active permission with a period limit.
+- `RevokeResult.outstanding` holds only `SUBMITTING`, `UNKNOWN` or `NEEDS_REVIEW` payments.
+- An unverified merchant under an allow list is `DENIED` (`MERCHANT_BLOCKED`). Under a block list with strict mode off it is `PENDING_APPROVAL` (`MERCHANT_UNKNOWN`), which is where the untrusted-text payment sits.
+
 Amounts are INR in paise. IDs are fixed so Playwright tests can refer to them. Fixtures are test data only and must not be imported by production code; the Next.js setup will enforce this.
-
-The untrusted-text payment is `PENDING_APPROVAL` because its permission has strict mode off: an unverified merchant under a merchant rule asks the person instead of denying (PLACEHOLDERS.md D-05).
-
-Not yet defined in the contract, so these are guesses to confirm with A: the error `code` strings, whether `remaining` is omitted or zero for permissions without a period limit and after revoke or expiry, and whether timestamps are sent in UTC.

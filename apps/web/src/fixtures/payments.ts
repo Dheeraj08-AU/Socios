@@ -120,19 +120,33 @@ export const paymentsByState = {
 } satisfies { [S in PaymentState]: PaymentView & { state: S } };
 
 /**
- * Untrusted text for rendering tests: markup that must show as text, a long purpose,
- * and Hindi with a zero-width joiner, which the shared schema allows.
+ * Untrusted text for rendering tests, waiting for approval because the travel permission's
+ * block list cannot be confirmed for an unverified merchant and strict mode is off.
+ * Markup that must show as text, a long purpose, and Hindi with a zero-width joiner,
+ * which the shared schema allows.
  */
 export const untrustedTextPayment = {
-  ...refill,
+  ...flight,
   id: id(12),
-  merchantRef: 'freshmart-deals',
-  merchantName: '<img src=x onerror=alert(1)>FreshMart',
+  merchantRef: 'skyways-offers',
+  merchantName: '<img src=x onerror=alert(1)>Skyways Airlines',
   merchantVerified: false,
-  purpose: `\u0915\u094D\u200D\u0937 ${'Weekly groceries, '.repeat(24)}`.trim(),
+  amount: inr(2500),
+  purpose: `\u0915\u094D\u200D\u0937 ${'Seat upgrade offer, '.repeat(24)}`.trim(),
   state: 'PENDING_APPROVAL',
   reasons: [reason('MERCHANT_UNKNOWN'), reason('FIRST_TIME_MERCHANT')],
   createdAt: '2026-12-17T09:20:00.000Z',
+} satisfies PaymentView;
+
+/** Unverified merchant under an allow list: denied outright, no approval offered. */
+export const notOnAllowListPayment = {
+  ...refill,
+  id: id(13),
+  merchantRef: 'freshmart-deals',
+  merchantVerified: false,
+  state: 'DENIED',
+  reasons: [reason('MERCHANT_BLOCKED')],
+  createdAt: '2026-12-17T09:25:00.000Z',
 } satisfies PaymentView;
 
 export const paymentsPage = {
