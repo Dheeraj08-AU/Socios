@@ -20,6 +20,7 @@ Updated after each module. Nothing here blocks building the next module.
 | P-12 | How long audit entries are kept | Kept for ever | Retention period, and what legal minimums apply (OQ-11) | Before production |
 | P-13 | The site passkeys belong to | `HIAB_RP_ID=localhost`, `HIAB_RP_ORIGINS=http://localhost:3000` in `.env.example` | The production domain and web app origin | Before deployment |
 | P-14 | Sign-in and agent token lifetimes | Sessions 12 hours; agent tokens 30 days, at most 90 | Confirm or change | Before the API module is used |
+| P-15 | Longest a permission may last | 366 days (`PERMISSION_MAX_DAYS`) | Confirm or change | Before the API module is used |
 
 ## Decisions to confirm
 
@@ -37,6 +38,10 @@ Updated after each module. Nothing here blocks building the next module.
 | D-10 | Audit actions are a fixed list in `#shared` (`AUDIT_ACTIONS`), including C's payment outcome and case actions | So A and C log the same names and history screens can rely on them; C should check the list |
 | D-11 | One agent token at a time: issuing a new one revokes the old | Agents receive only their own token, and a leaked old one stops working |
 | D-12 | Registering an account says when the email is already used | Simpler sign-up; it lets someone test whether an email has an account. Rate limits in the API module reduce this |
+| D-13 | A permission's per-payment maximum cannot be above its period limit, and an expired or revoked permission cannot be changed (grant a new one) | The first can never be used; the second matches B's screens |
+| D-14 | HIAB's own cancellations are announced to C as `payment.decided` with state `CANCELLED` | No other event fits, and C needs it for notifications and memory |
+| D-15 | "First-time merchant" asks for approval only for merchants not on the trusted list | Otherwise the first Rs 40 refill at a trusted shop would need approval, which breaks FR-017's acceptance test |
+| D-16 | If an agent has several permissions, the one that lets the request go furthest is used | Granting a second, narrower permission should not block what the first allows |
 
 ## Not done yet
 
