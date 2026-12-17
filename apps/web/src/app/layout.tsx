@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import type { ReactNode } from 'react';
+import { PageBackdrop } from '../components/effects.tsx';
 import { MainNav } from './main-nav.tsx';
 import './globals.css';
 
@@ -28,6 +29,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="en">
       <body>
+        <div className="backdrop" aria-hidden="true">
+          <PageBackdrop />
+        </div>
         <a className="skip-link" href="#main">
           Skip to content
         </a>

@@ -13,6 +13,7 @@
   --shadow: 0 1px 2px rgb(15 26 22 / 6%), 0 4px 16px rgb(15 26 22 / 6%);
   --topbar-height: 3.75rem;
   --tabbar-height: 4rem;
+  --page-width: 80rem;
 
   color-scheme: light dark;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari', sans-serif;
@@ -49,6 +50,15 @@ body {
   min-height: 100dvh;
   overflow-x: clip;
 }
+
+/* Hexagon grid behind the whole page. Cards stay solid on top, so text contrast is unchanged. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
 
 h1,
 h2,
@@ -109,8 +119,8 @@ a {
 .topbar-inner {
   display: flex;
   align-items: center;
-  gap: 2rem;
-  max-width: 64rem;
+  gap: clamp(1rem, 3vw, 2rem);
+  max-width: var(--page-width);
   height: var(--topbar-height);
   margin: 0 auto;
   padding: 0 1.25rem;
@@ -217,9 +227,9 @@ a {
 /* Page content */
 
 .content {
-  max-width: 64rem;
+  max-width: var(--page-width);
   margin: 0 auto;
-  padding: 2.5rem 1.25rem 4rem;
+  padding: clamp(1.5rem, 4vw, 3rem) clamp(1rem, 4vw, 2.5rem) 4rem;
 }
 
 .page-header {
@@ -235,30 +245,46 @@ a {
   font-weight: 600;
 }
 
-/* Home page hero. The aurora sits behind the hero and the see-through top bar. */
+/* Home page hero. On wide screens the text sits left and the actions sit right. */
 
 .hero {
-  position: relative;
-  isolation: isolate;
   display: grid;
   gap: 1rem;
-  padding: 2.5rem 0 3.5rem;
+  align-content: center;
+  min-height: calc(100dvh - var(--topbar-height) - 14rem);
+  padding: 1.5rem 0 3rem;
 }
 
-.hero > :not(.hero-bg) {
-  max-width: 44rem;
+.hero > * {
+  max-width: 46rem;
 }
 
-.hero-bg {
-  position: absolute;
-  z-index: -1;
-  top: calc(-2.5rem - var(--topbar-height));
-  bottom: 0;
-  left: 50%;
-  width: 100vw;
-  translate: -50% 0;
-  pointer-events: none;
-  mask-image: linear-gradient(to bottom, #000 45%, transparent);
+@media (min-width: 64rem) {
+  .hero {
+    grid-template-columns: minmax(0, 1.4fr) minmax(18rem, 1fr);
+    column-gap: 4rem;
+    min-height: calc(100dvh - var(--topbar-height) - 16rem);
+  }
+
+  .hero > * {
+    grid-column: 1;
+  }
+
+  .hero .actions,
+  .hero .facts {
+    grid-column: 2;
+    max-width: none;
+    align-self: center;
+  }
+
+  .hero .actions {
+    align-self: end;
+  }
+
+  .hero .facts {
+    align-self: start;
+    flex-direction: column;
+  }
 }
 
 .hero .eyebrow {
@@ -271,7 +297,7 @@ a {
 }
 
 .hero h1 {
-  font-size: clamp(2.25rem, 1.4rem + 3.6vw, 3.75rem);
+  font-size: clamp(2.25rem, 1.2rem + 3.4vw, 4.25rem);
   font-weight: 800;
   letter-spacing: -0.025em;
   line-height: 1.05;
@@ -374,8 +400,8 @@ a {
 
 .steps {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-  gap: 1rem;
+  grid-template-columns: 1fr;
+  gap: clamp(0.75rem, 2vw, 1.25rem);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -385,11 +411,23 @@ a {
   display: grid;
 }
 
+@media (min-width: 40rem) {
+  .steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 .steps .step {
   display: grid;
   align-content: start;
   gap: 0.5rem;
-  padding: 1.5rem;
+  padding: clamp(1.25rem, 2.5vw, 1.75rem);
   border-radius: 1rem;
   background-color: var(--surface);
 }
