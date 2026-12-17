@@ -44,7 +44,7 @@ Person B's tracking list. Screen rules are in [specs/web.md](../../specs/web.md)
 
 ## Later phases
 
-- [ ] Phase 2: payment list and states
+- [x] Phase 2: payment list and states
 - [ ] Phase 3: approval screen and notifications
 - [ ] Phase 4: stop button and in-flight payments
 - [ ] Phase 5: history, upcoming, alerts, cases, ask box
