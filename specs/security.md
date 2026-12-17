@@ -46,6 +46,15 @@ Development keys come from the environment (`HIAB_KEKS`, `HIAB_KEK_ACTIVE`, `HIA
 
 The hash key cannot be rotated in place: every stored hash would have to be recomputed from decrypted values.
 
+## Audit log (`packages/audit`)
+
+- Every grant, change, revocation, decision, approval, stop, evidence reference, payment outcome and case change is recorded with `audit()` in the same transaction as the change (FR-030).
+- Each person has one hash chain. An entry's hash covers the previous entry's hash, every column and the decrypted details (SHA-256 over canonical JSON), so any change, removal or reordering is found by `verifyAuditChain`.
+- Writes for one person queue on a transaction lock, and the database refuses two entries with the same predecessor, so the chain cannot fork.
+- Triggers refuse `UPDATE`, `DELETE` and `TRUNCATE`, except rewriting `data_enc` for key rotation. Someone able to switch off triggers can still edit rows; the chain then shows where.
+- The chain alone cannot show that its newest entries were removed. `auditHead` gives the latest hash to copy somewhere database users cannot change (PLACEHOLDERS.md P-11).
+- Details are encrypted and bound to their person. Reading them needs the keys; checking the chain does too.
+
 ## Third parties
 
 Hindsight Cloud is multi-tenant, and HIAB's review found no published statement on residency, encryption or certifications. Until the vendor confirms these, use synthetic data only.

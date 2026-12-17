@@ -10,7 +10,8 @@
     "#shared": "./packages/shared/src/index.ts",
     "#db": "./packages/db/src/index.ts",
     "#db/testing": "./packages/db/test/harness.ts",
-    "#crypto": "./packages/crypto/src/index.ts"
+    "#crypto": "./packages/crypto/src/index.ts",
+    "#audit": "./packages/audit/src/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && next typegen apps/web && tsc -p apps/web/tsconfig.json",
