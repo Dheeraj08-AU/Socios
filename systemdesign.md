@@ -54,6 +54,15 @@ Output: `ALLOW | DENY | APPROVAL_REQUIRED`, reason codes, permission version.
 
 "First-time merchant" is computed from HIAB's own payment records, not from memory recall.
 
+### Trusted merchants
+
+The merchant ref, name and category in a payment request are only what the agent claims. A merchant is **verified** when its ref is on the trusted list (`merchants` table, status active).
+
+- For a verified merchant, the name, category and payee come from the list. The agent's values are ignored.
+- For an unverified merchant under an allow list, block list or category rule, the rule cannot be confirmed: approval required, or denied if the permission is strict.
+- Only verified merchants can be added to an allow list.
+- People are shown when a merchant is unverified.
+
 ## 3. Budget safety
 
 - Money is an integer in minor units with an ISO 4217 currency code.
@@ -81,6 +90,8 @@ stateDiagram-v2
   UNKNOWN --> SUCCEEDED: status query or webhook
   UNKNOWN --> FAILED: status query or webhook
   UNKNOWN --> NEEDS_REVIEW: cannot be resolved
+  NEEDS_REVIEW --> SUCCEEDED: manual resolution
+  NEEDS_REVIEW --> FAILED: manual resolution
   SUCCEEDED --> REFUND_PENDING
   REFUND_PENDING --> REFUNDED
   REFUND_PENDING --> SUCCEEDED: refund failed

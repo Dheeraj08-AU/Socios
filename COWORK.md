@@ -52,7 +52,7 @@ Confirm the URL on your Cloud Connect page. The MCP server includes delete and c
 
 The work is split between three people in [WORKPLAN.md](WORKPLAN.md). Fill in names there before building starts.
 
-## 6. Planned repository layout
+## 6. Repository layout and checks
 
 ```text
 apps/web        apps/api        apps/worker      apps/mcp
@@ -61,4 +61,14 @@ packages/memory packages/crypto packages/shared
 specs/
 ```
 
-This project folder is not yet a Git repository. Initialize one, with `.env` ignored, before anyone co-edits.
+One root `package.json`; packages import each other through `#` aliases. So far only `packages/shared` and `packages/db` exist.
+
+```powershell
+npm install
+```
+
+```powershell
+npm run check
+```
+
+`check` runs the type check, lint and tests. Tests start their own temporary PostgreSQL. Open items are in [PLACEHOLDERS.md](PLACEHOLDERS.md).

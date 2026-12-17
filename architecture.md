@@ -98,6 +98,7 @@ Owners: **A** control and security backend, **B** frontend, **C** payments backe
 
 - Environments: `local` (simulator), `staging` (provider test mode), `production` (not until the gates in [specs/security.md](specs/security.md) pass).
 - Each environment has its own database, keys, provider credentials and Hindsight API key.
+- The API is served under `/v1` on the same origin as the web app.
 - Production and development use **separate Hindsight organizations**, so a developer or coding agent can never read customer memory.
 - Hosting region should follow payment-data rules for the chosen jurisdiction (open: OQ-11).
 
