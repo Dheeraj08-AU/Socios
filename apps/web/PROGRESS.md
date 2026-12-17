@@ -15,6 +15,7 @@ Person B's tracking list. Screen rules are in [specs/web.md](../../specs/web.md)
 | [#9](https://github.com/Dheeraj08-AU/Socios/pull/9) | Agents and permissions list screens | Open |
 | [#10](https://github.com/Dheeraj08-AU/Socios/pull/10) | Grant form, merchant search and review | Open |
 | [#11](https://github.com/Dheeraj08-AU/Socios/pull/11) | Permission change and revoke | Open |
+| [#12](https://github.com/Dheeraj08-AU/Socios/pull/12) | Agent registration and token issue | Open |
 
 ## Phase 1
 
