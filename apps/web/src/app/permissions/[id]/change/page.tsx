@@ -1,19 +1,18 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { headers } from 'next/headers';
+import { notFound } from 'next/navigation';
 import { ApiErrorView } from '../../../../components/api-error.tsx';
 import { GrantForm } from '../../../../components/grant-form.tsx';
 import { getPermission, listAgents } from '../../../../lib/api.ts';
+import { apiOrigin } from '../../../../lib/api-origin.ts';
 import { draftFromPermission } from '../../../../lib/grant.ts';
 
 export const metadata: Metadata = { title: 'Change permission' };
 
 async function loadCategories(): Promise<string[] | null> {
-  const requestHeaders = await headers();
-  const host = requestHeaders.get('host');
-  if (!host) return null;
-  const proto = requestHeaders.get('x-forwarded-proto') ?? 'http';
-  const response = await fetch(`${proto}://${host}/v1/categories`, { cache: 'no-store' });
+  const origin = apiOrigin();
+  if (!origin) return null;
+  const response = await fetch(`${origin}/v1/categories`, { cache: 'no-store' });
   if (!response.ok) return null;
   const body = (await response.json()) as { items: string[] };
   return body.items;
@@ -22,7 +21,10 @@ async function loadCategories(): Promise<string[] | null> {
 export default async function ChangePermissionPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const [permission, agents, categories] = await Promise.all([getPermission(id), listAgents(), loadCategories()]);
-  if (!permission.ok) return <ApiErrorView error={permission.error} />;
+  if (!permission.ok) {
+    if (permission.error.error.code === 'NOT_FOUND') notFound();
+    return <ApiErrorView error={permission.error} />;
+  }
   if (!agents.ok) return <ApiErrorView error={agents.error} />;
   if (!categories) {
     return (
