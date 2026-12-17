@@ -47,7 +47,7 @@ Agents have no tool to approve, change permissions, lift a stop or reach Hindsig
 | `POST /permissions/{id}/revoke` | Revoke; returns `RevokeResult` | No |
 | `POST /stop` | Kill switch | No (stopping must be easy) |
 | `POST /stop/release` | Reactivate | Yes |
-| `GET /approvals`, `POST /approvals/{id}` | Resolve requests | To approve |
+| `GET /approvals`, `GET /approvals/{id}`, `POST /approvals/{id}` | Resolve requests: `{ "decision": "reject" }`, or `{ "decision": "approve", "assertion": … }` where `assertion` answers the approval's own `challenge`; returns the `PaymentView` | To approve |
 | `GET /payments`, `GET /payments/{id}` | History and reasons | No |
 | `GET /upcoming` | Pending and recurring | No |
 | `GET /cases`, `POST /cases/{id}` | Alerts and tracking | No |

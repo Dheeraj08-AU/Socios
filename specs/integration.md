@@ -50,7 +50,7 @@ assertNotStopped(tx, personId, agentId): Promise<{ version: number }>;   // take
 recheck(tx, paymentId, options?: { approved?: boolean }): Promise<{ ok: boolean; reasons: Reason[] }>;
 settle(tx, paymentId): Promise<void>;                     // reservation → SETTLED
 release(tx, paymentId): Promise<void>;                    // reservation → RELEASED
-expireApprovals(): Promise<number>;                       // C's worker schedules it
+expireApprovals(db, limit?): Promise<number>;             // C's worker schedules it, e.g. every minute
 encryptField(plain: string, context: string): Promise<Buffer>;   // context: the column, e.g. 'payments.provider_ref'
 decryptField(data: Buffer, context: string): Promise<string>;
 keyedHash(purpose: string, value: string): Buffer;               // for lookups on encrypted data

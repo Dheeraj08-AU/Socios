@@ -48,6 +48,8 @@ Updated after each module. Nothing here blocks building the next module.
 | D-18 | Memory's "unusual" hint is asked only when the person has memory switched on | Memory is off by default; nothing about a person goes to Hindsight without it |
 | D-19 | A stop covers everything of the person, or one agent; lifting the person-wide stop leaves an agent's own stop on | Matches `stop_states`; a person who stopped one agent on purpose should not have it restarted by accident |
 | D-20 | Disabling an agent cancels its unsent payments (reason `NO_PERMISSION`), and `recheck` refuses payments of a disabled agent or closed account | Otherwise a payment authorized before the agent was disabled could still be sent |
+| D-21 | Approving sends the passkey answer to the request's own `challenge` as `assertion`; B's approval screen must add it | The challenge is bound to the exact intent, so an answer cannot approve anything else |
+| D-22 | New reason codes `APPROVAL_REJECTED` and `APPROVAL_EXPIRED`. A payment approved but now denied by the rules is cancelled with the rule's reason, and still shows as approved | The history should say why a payment stopped; the person did approve it |
 
 ## Not done yet
 
