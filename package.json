@@ -29,8 +29,9 @@
     "api:start": "node --env-file-if-exists=.env apps/api/src/server.ts",
     "mcp:start": "node apps/mcp/src/main.ts",
     "web:dev": "next dev apps/web",
-    "web:build": "next build apps/web",
-    "web:start": "next start apps/web"
+    "web:build": "next build apps/web --webpack",
+    "web:start": "next start apps/web",
+    "web:e2e": "playwright test --config apps/web/playwright.config.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.6",
@@ -47,6 +48,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.0",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.4",

@@ -1,5 +1,9 @@
+import type { AgentView } from '#shared';
 import Link from 'next/link';
+import { ApiErrorView } from '../components/api-error.tsx';
 import { Gradient, Shiny, Spotlight } from '../components/effects.tsx';
+import { PermissionSummary } from '../components/permission-summary.tsx';
+import { listAgents, listPermissions } from '../lib/api.ts';
 
 const STEPS = [
   {
@@ -24,7 +28,13 @@ const STEPS = [
 
 const FACTS = ['Grants and changes need your passkey', 'Limits in rupees', 'Revoke at any time'] as const;
 
-export default function HomePage() {
+export default async function HomePage() {
+  const [permissions, agents] = await Promise.all([listPermissions('active'), listAgents()]);
+  const names = new Map<string, AgentView>();
+  if (agents.ok) {
+    for (const agent of agents.data.items) names.set(agent.id, agent);
+  }
+
   return (
     <>
       <section className="hero" aria-labelledby="home-title">
@@ -50,6 +60,29 @@ export default function HomePage() {
             <li key={fact}>{fact}</li>
           ))}
         </ul>
+      </section>
+
+      <section aria-labelledby="active-title">
+        <h2 id="active-title" className="section-title">
+          Active permissions
+        </h2>
+        {!permissions.ok ? (
+          <ApiErrorView error={permissions.error} />
+        ) : !agents.ok ? (
+          <ApiErrorView error={agents.error} />
+        ) : permissions.data.items.length === 0 ? (
+          <p className="notice">
+            No active permissions. <Link href="/permissions/new">Grant a permission</Link>
+          </p>
+        ) : (
+          <ul className="stack">
+            {permissions.data.items.map((permission) => (
+              <li key={permission.id}>
+                <PermissionSummary permission={permission} agent={names.get(permission.agentId)} />
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section aria-labelledby="how-title">
