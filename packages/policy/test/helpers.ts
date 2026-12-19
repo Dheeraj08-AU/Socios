@@ -13,10 +13,12 @@ import {
 } from '#db';
 import { paymentFixture, seedAgent, type TestDatabase } from '#db/testing';
 import { configureCryptoFromEnv, generateKey } from '#crypto';
+import { configureEvidenceFromEnv, generateSigningKey } from '#evidence';
 import { HiabError, type PaymentState, type PermissionRequest } from '#shared';
 
 export function useTestKeys(): void {
   configureCryptoFromEnv({ HIAB_KEKS: `k1:${generateKey()}`, HIAB_KEK_ACTIVE: 'k1', HIAB_HASH_KEY: generateKey() });
+  configureEvidenceFromEnv({ HIAB_SIGNING_KEYS: `s1:${generateSigningKey()}`, HIAB_SIGNING_KEY_ACTIVE: 's1' });
 }
 
 export const inDays = (days: number) => new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();

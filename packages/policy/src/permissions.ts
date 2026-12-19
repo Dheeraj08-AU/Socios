@@ -196,7 +196,7 @@ export async function getPermission(db: Db | Tx, personId: string, permissionId:
 export async function listPermissions(
   db: Db | Tx,
   personId: string,
-  options: { status?: PermissionStatus; cursor?: string } = {},
+  options: { status?: PermissionStatus; cursor?: string; agentId?: string } = {},
 ): Promise<Page<PermissionView>> {
   if (options.status !== undefined && !(PERMISSION_STATUSES as readonly string[]).includes(options.status)) {
     throw new HiabError('INVALID_INPUT', 'Unknown status');
@@ -204,6 +204,7 @@ export async function listPermissions(
   if (options.cursor !== undefined && !/^[0-9a-f-]{36}$/.test(options.cursor)) throw new HiabError('INVALID_INPUT', 'Invalid cursor');
   const conditions = [sql`p.person_id = ${personId}`];
   if (options.cursor !== undefined) conditions.push(sql`p.id < ${options.cursor}`);
+  if (options.agentId !== undefined) conditions.push(sql`p.agent_id = ${options.agentId}`);
   if (options.status === 'revoked') conditions.push(sql`p.status = 'revoked'`);
   if (options.status === 'active') conditions.push(sql`p.status = 'active' AND v.valid_to > now()`);
   if (options.status === 'expired') conditions.push(sql`p.status = 'active' AND v.valid_to <= now()`);

@@ -62,6 +62,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               </Link>
             ) : null}
             {me.ok ? (
+              <Link href="/ask" className="button button-secondary">
+                Ask
+              </Link>
+            ) : null}
+            {me.ok ? (
               <AccountMenu displayName={me.data.displayName} />
             ) : (
               <Link href="/signin" className="button button-secondary sign-in-link">

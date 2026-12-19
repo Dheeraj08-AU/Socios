@@ -19,6 +19,9 @@ export const REASON_MESSAGES = {
   RECURRING_SETUP: 'This would set up a recurring payment',
   PROVIDER_REQUIRES_APPROVAL: 'The payment provider requires your approval',
   UNUSUAL_PURCHASE: 'This purchase looks unusual',
+  APPROVAL_REJECTED: 'You rejected this payment',
+  APPROVAL_EXPIRED: 'The approval request expired',
+  CANCELLED_BY_AGENT: 'The agent cancelled this request',
 } as const;
 
 export type ReasonCode = keyof typeof REASON_MESSAGES;

@@ -118,7 +118,8 @@ Reservations are held in `PENDING_APPROVAL`, `AUTHORIZED`, `SUBMITTING`, `UNKNOW
 - In the same operation: cancel pending approvals and unsent payments, release their reservations, invalidate unused evidence.
 - Payments already `SUBMITTING` or `UNKNOWN` are listed as in flight, with cancellation requested only if the adapter supports it.
 - Recurring arrangements are listed separately with their cancellation status. They are never shown as cancelled without provider confirmation.
-- Reactivation needs a passkey. Revoked permissions stay revoked.
+- Reactivation needs a passkey. Revoked permissions stay revoked, cancelled payments stay cancelled, and each new request is evaluated again. Lifting the person-wide stop does not lift a stop on one agent.
+- Disabling an agent or closing an account also cancels its unsent payments (`disableAgentAndCancel`, `closeAccountWithStop` in `packages/policy`).
 - The kill switch does not depend on the agent, Hindsight or the job queue.
 
 ## 7. Recovery and rollback

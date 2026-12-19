@@ -23,6 +23,7 @@ Person B's tracking list. Screen rules are in [specs/web.md](../../specs/web.md)
 | [#17](https://github.com/Dheeraj08-AU/Socios/pull/17) | Passkey sign-in and account menu | Open |
 | [#18](https://github.com/Dheeraj08-AU/Socios/pull/18) | Upcoming payments and recurring charges | Open |
 | [#19](https://github.com/Dheeraj08-AU/Socios/pull/19) | Notification alerts and list | Open |
+| [#20](https://github.com/Dheeraj08-AU/Socios/pull/20) | Case tracking | Open |
 
 ## Phase 1
 
@@ -58,5 +59,5 @@ Person B's tracking list. Screen rules are in [specs/web.md](../../specs/web.md)
 - [x] Phase 5: upcoming and recurring, shown as not completed
 - [x] Phase 5: alerts
 - [x] Phase 5: cases
-- [ ] Phase 5: ask box and memory on/off
+- [x] Phase 5: ask box, AI summary label, and memory on/off
 - [ ] Phase 6: usability and accessibility review

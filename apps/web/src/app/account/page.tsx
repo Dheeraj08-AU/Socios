@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { ApiErrorView } from '../../components/api-error.tsx';
+import { MemoryToggle } from '../../components/memory-toggle.tsx';
 import { getMe } from '../../lib/api.ts';
 
 export const metadata: Metadata = { title: 'Account' };
@@ -27,11 +28,8 @@ export default async function AccountPage() {
           <dt>Email</dt>
           <dd>{me.data.email}</dd>
         </div>
-        <div>
-          <dt>Memory</dt>
-          <dd>{me.data.memoryEnabled ? 'On' : 'Off'}</dd>
-        </div>
       </dl>
+      <MemoryToggle enabled={me.data.memoryEnabled} />
     </>
   );
 }
