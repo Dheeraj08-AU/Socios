@@ -227,7 +227,7 @@ function approvalFrom(payment: PaymentView): ApprovalView {
   return {
     id: payment.id,
     payment,
-    expiresAt: '2026-12-18T09:00:00.000Z',
+    expiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
     challenge: 'mock-challenge',
   };
 }
