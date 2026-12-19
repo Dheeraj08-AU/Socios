@@ -4,6 +4,7 @@ import { connection } from 'next/server';
 import type { ReactNode } from 'react';
 import { AccountMenu } from '../components/account-menu.tsx';
 import { PageBackdrop } from '../components/effects.tsx';
+import { NotificationAlerts } from '../components/notification-alerts.tsx';
 import { StopButton } from '../components/stop-button.tsx';
 import { getMe } from '../lib/api.ts';
 import { MainNav } from './main-nav.tsx';
@@ -51,6 +52,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             {me.ok ? <MainNav /> : null}
             {me.ok ? <StopButton /> : null}
             {me.ok ? (
+              <Link href="/notifications" className="button button-secondary">
+                Alerts
+              </Link>
+            ) : null}
+            {me.ok ? (
               <AccountMenu displayName={me.data.displayName} />
             ) : (
               <Link href="/signin" className="button button-secondary sign-in-link">
@@ -60,6 +66,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           </div>
         </header>
         <main id="main" className="content">
+          {me.ok ? <NotificationAlerts /> : null}
           {children}
         </main>
       </body>

@@ -11,11 +11,12 @@ Version 0.1 (draft) · 17 December 2026 · The boundaries between Persons A, B a
 | `packages/shared` | A and C together | Types, Zod schemas, event names |
 | `packages/db` | A | Schema, migrations, `withTx`, `outbox.add` |
 | `packages/policy` | A | Permissions (grant, change, revoke, list), `evaluate`, reservation and stop functions |
-| `packages/crypto` | A | Field encryption, evidence signing |
+| `packages/crypto` | A | Field encryption |
+| `packages/evidence` (`#evidence`) | A | Evidence signing (Ed25519 JWS) and checking; `evidenceForPayment(db, paymentId)` gives C's worker the token to send; `verifyEvidence(db, token, { consume, expected })`; `publicJwks()` |
 | `packages/audit` | A | `audit`, `listAudit`, `verifyAuditChain` |
 | `packages/identity` | A | Accounts, passkeys, sessions, agents and agent tokens |
-| `apps/api` | A | Server, sessions, registers C's route plugins |
-| `apps/mcp` | A | Agent tools |
+| `apps/api` (`#api`) | A | Fastify server (`npm run api:start`). `buildApi({ db, rp, memory, plugins })`; C passes route plugins of type `HiabPlugin = (app, context) => Promise<void>`, which get `context.session(request)`, `context.agent(request)`, `context.tx(fn)` and `context.limiter`. Machine routes (webhooks) set `config: { browser: false }` to skip the Origin check |
+| `apps/mcp` | A | Agent tools over stdio: `HIAB_API_URL=… HIAB_AGENT_TOKEN=… npm run mcp:start`. Calls only the agent routes. `recall_context` calls C's `GET /agent/context?q=` and expects `{ available, items }`; until that route exists it answers `{ available: false, items: [] }` |
 | `packages/providers` | C | Payment service, adapters, simulator, payment route plugin |
 | `packages/memory` | C | `Memory` interface, memory route plugin |
 | `apps/worker` | C | Runs all jobs, including functions A exports |
@@ -46,11 +47,11 @@ Import shared code as `#shared` and database code as `#db` (aliases in the root 
 
 ```ts
 // A provides, C calls
-assertNotStopped(tx, personId, agentId): Promise<void>;   // takes the share lock
+assertNotStopped(tx, personId, agentId): Promise<{ version: number }>;   // takes the share lock; throws STATE_CONFLICT when stopped
 recheck(tx, paymentId, options?: { approved?: boolean }): Promise<{ ok: boolean; reasons: Reason[] }>;
 settle(tx, paymentId): Promise<void>;                     // reservation → SETTLED
 release(tx, paymentId): Promise<void>;                    // reservation → RELEASED
-expireApprovals(): Promise<number>;                       // C's worker schedules it
+expireApprovals(db, limit?): Promise<number>;             // C's worker schedules it, e.g. every minute
 encryptField(plain: string, context: string): Promise<Buffer>;   // context: the column, e.g. 'payments.provider_ref'
 decryptField(data: Buffer, context: string): Promise<string>;
 keyedHash(purpose: string, value: string): Buffer;               // for lookups on encrypted data
