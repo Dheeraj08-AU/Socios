@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ApiErrorView } from '../../../../components/api-error.tsx';
 import { GrantButton } from '../../../../components/grant-button.tsx';
-import { listAgents } from '../../../../lib/api.ts';
+import { listAgents, resolveMerchants } from '../../../../lib/api.ts';
 import { formatMoney, formatPeriod, formatWhen } from '../../../../lib/format.ts';
 import { draftFromParams, draftParams, draftToRequest } from '../../../../lib/grant.ts';
 
@@ -41,6 +41,10 @@ export default async function ReviewPermissionPage({
     request.periodLimit && request.period
       ? ` and ${formatMoney(request.periodLimit)} per ${formatPeriod(request.period)}`
       : '';
+  const merchantNames = new Map(
+    (await resolveMerchants(request.merchants.list)).map((merchant) => [merchant.ref, merchant.name]),
+  );
+  const merchantLabels = request.merchants.list.map((ref) => merchantNames.get(ref) ?? 'Unknown merchant');
 
   return (
     <>
@@ -48,7 +52,7 @@ export default async function ReviewPermissionPage({
         <h1>Review before granting</h1>
         <p className="lead">
           Agent {agent?.name ?? 'unknown'} may spend up to {formatMoney(request.perPaymentMax)} per payment
-          {period} at {scopeText(request.merchants.mode, request.merchants.list, 'merchant')}, until{' '}
+          {period} at {scopeText(request.merchants.mode, merchantLabels, 'merchant')}, until{' '}
           {formatWhen(request.validTo, request.timezone)}. Payments above {formatMoney(request.approvalThreshold)}{' '}
           need your approval.
         </p>

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ApiErrorView } from '../../../../components/api-error.tsx';
 import { GrantForm } from '../../../../components/grant-form.tsx';
-import { getPermission, listAgents } from '../../../../lib/api.ts';
+import { getPermission, listAgents, resolveMerchants } from '../../../../lib/api.ts';
 import { apiOrigin } from '../../../../lib/api-origin.ts';
 import { draftFromPermission } from '../../../../lib/grant.ts';
 
@@ -35,6 +35,8 @@ export default async function ChangePermissionPage({ params }: { params: Promise
     return <p className="notice">This permission is {permission.data.status} and cannot be changed.</p>;
   }
 
+  const selectedMerchants = await resolveMerchants(permission.data.merchants.list);
+
   return (
     <>
       <p>
@@ -49,6 +51,7 @@ export default async function ChangePermissionPage({ params }: { params: Promise
         categories={categories}
         initial={draftFromPermission(permission.data)}
         permissionId={id}
+        selectedMerchants={selectedMerchants}
       />
     </>
   );

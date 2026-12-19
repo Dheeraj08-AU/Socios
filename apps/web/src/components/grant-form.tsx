@@ -17,11 +17,13 @@ export function GrantForm({
   categories,
   initial,
   permissionId,
+  selectedMerchants,
 }: {
   agents: AgentView[];
   categories: string[];
   initial: GrantDraft;
   permissionId?: string;
+  selectedMerchants: MerchantView[];
 }) {
   const router = useRouter();
   const [draft, setDraft] = useState<GrantDraft>(initial);
@@ -37,7 +39,7 @@ export function GrantForm({
   }, [initial.timezone]);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<MerchantView[]>([]);
-  const [picked, setPicked] = useState<MerchantView[]>([]);
+  const [picked, setPicked] = useState<MerchantView[]>(selectedMerchants);
   const [error, setError] = useState('');
 
   function update(patch: Partial<GrantDraft>) {
@@ -45,9 +47,25 @@ export function GrantForm({
   }
 
   async function search() {
-    const response = await fetch(`/v1/merchants?q=${encodeURIComponent(query)}`);
-    const body = (await response.json()) as { items: MerchantView[] };
-    setResults(body.items);
+    try {
+      const response = await fetch(`/v1/merchants?q=${encodeURIComponent(query)}`);
+      if (!response.ok) {
+        setResults([]);
+        setError('Cannot search merchants right now.');
+        return;
+      }
+      const body: unknown = await response.json();
+      if (typeof body !== 'object' || body === null || !('items' in body) || !Array.isArray(body.items)) {
+        setResults([]);
+        setError('Cannot search merchants right now.');
+        return;
+      }
+      setResults(body.items as MerchantView[]);
+      setError('');
+    } catch {
+      setResults([]);
+      setError('Cannot search merchants right now.');
+    }
   }
 
   function addMerchant(merchant: MerchantView) {
@@ -230,7 +248,7 @@ export function GrantForm({
                 const merchant = picked.find((item) => item.ref === ref);
                 return (
                   <li key={ref}>
-                    {merchant ? `${merchant.name} · ${merchant.ref}` : ref}
+                    {merchant ? `${merchant.name} · ${merchant.ref}` : 'Unknown merchant · unverified'}
                     {merchant && !merchant.verified ? ' · unverified' : ''}{' '}
                     <button type="button" className="text-button" onClick={() => { removeMerchant(ref); }}>
                       Remove
