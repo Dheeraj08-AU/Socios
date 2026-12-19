@@ -65,9 +65,9 @@ export function mockIssueToken(id: string): { token: string } | { error: ApiErro
     };
   }
   tokenIssued.add(id);
-  const bytes = new Uint8Array(24);
+  const bytes = new Uint8Array(32);
   crypto.getRandomValues(bytes);
-  const token = `hiab_${btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')}`;
+  const token = `hiab_at_${btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')}`;
   return { token };
 }
 
