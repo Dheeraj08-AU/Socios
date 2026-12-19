@@ -60,4 +60,21 @@ export default tseslint.config(
       'no-restricted-imports': ['error', { patterns: [fixturesImport] }],
     },
   },
+  {
+    // The development mock is the only runtime code allowed to read fixtures.
+    files: ['apps/web/src/mocks/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/reactbits/**'],
+              message: 'Use src/components/effects.tsx, which keeps React Bits out of server rendering.',
+            },
+          ],
+        },
+      ],
+    },
+  },
 );
