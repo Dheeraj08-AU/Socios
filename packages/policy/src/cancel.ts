@@ -28,14 +28,21 @@ export async function releaseReservation(tx: Tx, paymentId: string): Promise<voi
 /**
  * Cancels every unsent payment matching `where` (a condition on the payments table): moves it to
  * CANCELLED with `reasonCode`, releases its reservation, cancels its pending approval and revokes
- * unused evidence, then tells C (`payment.decided`) and records it. Returns the cancelled IDs.
+ * unused evidence, then tells C (`payment.decided`, and `approval.resolved` for an approval it closes)
+ * and records it. Returns the cancelled IDs.
  *
  * Locks follow the global order: the matching budget periods first, then the payments.
  */
 export async function cancelUnsentPayments(
   tx: Tx,
   where: SQL,
-  meta: { reasonCode: ReasonCode; actor: string; source: string },
+  meta: {
+    reasonCode: ReasonCode;
+    actor: string;
+    source: string;
+    /** What a pending approval of a cancelled payment becomes. */
+    approvalState?: 'CANCELLED' | 'REJECTED' | 'EXPIRED';
+  },
 ): Promise<string[]> {
   const unsent = and(where, inArray(payments.state, [...UNSENT_STATES]));
   const periods = await tx
@@ -63,10 +70,20 @@ export async function cancelUnsentPayments(
   for (const payment of locked) {
     await transition(tx, payment.id, payment.state, 'CANCELLED', { source: meta.source, reasons: [why] });
     await releaseReservation(tx, payment.id);
-    await tx
+    const approvalState = meta.approvalState ?? 'CANCELLED';
+    const resolved = await tx
       .update(approvals)
-      .set({ state: 'CANCELLED', resolvedAt: sql`now()` })
-      .where(and(eq(approvals.paymentId, payment.id), eq(approvals.state, 'PENDING')));
+      .set({ state: approvalState, resolvedAt: sql`now()` })
+      .where(and(eq(approvals.paymentId, payment.id), eq(approvals.state, 'PENDING')))
+      .returning({ id: approvals.id });
+    for (const approval of resolved) {
+      await outbox.add(tx, {
+        kind: 'approval.resolved',
+        personId: payment.personId,
+        dedupeKey: `approval.resolved:${approval.id}`,
+        data: { approvalId: approval.id, paymentId: payment.id, result: approvalState.toLowerCase() as 'cancelled' | 'rejected' | 'expired' },
+      });
+    }
     await tx
       .update(evidence)
       .set({ revokedAt: sql`now()` })
