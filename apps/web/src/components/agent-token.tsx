@@ -19,18 +19,24 @@ export function AgentToken({
   const [issued, setIssued] = useState(hasActiveToken);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
+  const [pending, setPending] = useState(false);
 
   async function issue() {
+    setPending(true);
     setError('');
     setCopied(false);
-    const response = await fetch(`/v1/agents/${agentId}/token`, { method: 'POST' });
-    const body: unknown = await response.json();
-    if (!response.ok) {
-      setError(parseApiError(body).error.message);
-      return;
+    try {
+      const response = await fetch(`/v1/agents/${agentId}/token`, { method: 'POST' });
+      const body: unknown = await response.json();
+      if (!response.ok) {
+        setError(parseApiError(body).error.message);
+        return;
+      }
+      setToken((body as { token: string }).token);
+      setIssued(true);
+    } finally {
+      setPending(false);
     }
-    setToken((body as { token: string }).token);
-    setIssued(true);
   }
 
   async function copy() {
@@ -62,7 +68,7 @@ export function AgentToken({
         </>
       ) : (
         <>
-          <button type="button" className="button button-secondary" onClick={() => void issue()}>
+          <button type="button" className="button button-secondary" disabled={pending} onClick={() => void issue()}>
             Issue token
           </button>
           <p className="muted">The real issue asks for your passkey. This development mock skips that step.</p>
