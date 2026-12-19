@@ -64,12 +64,10 @@ export default async function PaymentDetailPage({ params }: { params: Promise<{ 
             <dd>{view.category}</dd>
           </div>
         ) : null}
-        {view.approval ? (
-          <div>
-            <dt>Approval</dt>
-            <dd>{APPROVAL[view.approval]}</dd>
-          </div>
-        ) : null}
+        <div>
+          <dt>Approval</dt>
+          <dd>{view.approval ? APPROVAL[view.approval] : view.state === 'PENDING_APPROVAL' ? 'Waiting for your approval' : 'Not required'}</dd>
+        </div>
         <div>
           <dt>Why</dt>
           <dd>
