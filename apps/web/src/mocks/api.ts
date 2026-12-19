@@ -18,15 +18,23 @@ import { errors, revokeResult } from '../fixtures/responses.ts';
 import type { GrantRequest } from '../lib/grant.ts';
 import { mockMerchant } from './merchants.ts';
 
-const granted: PermissionView[] = [];
-const overrides = new Map<string, PermissionView>();
-const registered: AgentView[] = [];
-const tokenIssued = new Set<string>();
-const paymentOverrides = new Map<string, PaymentView>();
-const resolvedApprovals = new Set<string>();
-let spendingStopped = false;
-
 export { mocksEnabled } from './enabled.ts';
+
+export function mockError(
+  code: 'NOT_FOUND' | 'UNAVAILABLE' | 'INVALID_INPUT' | 'STATE_CONFLICT' | 'UNAUTHENTICATED',
+): ApiError {
+  return errors[code];
+}
+
+function createAccountMocks() {
+  const granted: PermissionView[] = [];
+  const overrides = new Map<string, PermissionView>();
+  const registered: AgentView[] = [];
+  const tokenIssued = new Set<string>();
+  const paymentOverrides = new Map<string, PaymentView>();
+  const resolvedApprovals = new Set<string>();
+  const approvalExpiries = new Map<string, number>();
+  let spendingStopped = false;
 
 function allMockAgents(): AgentView[] {
   return [...agentsPage.items, ...registered].map((agent) =>
@@ -34,11 +42,11 @@ function allMockAgents(): AgentView[] {
   );
 }
 
-export function mockAgents(): Page<AgentView> {
+function mockAgents(): Page<AgentView> {
   return { items: allMockAgents(), nextCursor: null };
 }
 
-export function mockRegisterAgent(name: string): AgentView | { error: ApiError } {
+function mockRegisterAgent(name: string): AgentView | { error: ApiError } {
   const trimmed = name.trim();
   if (trimmed.length < 1 || trimmed.length > 80) {
     return {
@@ -62,7 +70,7 @@ export function mockRegisterAgent(name: string): AgentView | { error: ApiError }
   return agent;
 }
 
-export function mockIssueToken(id: string): { token: string } | { error: ApiError; status: number } {
+function mockIssueToken(id: string): { token: string } | { error: ApiError; status: number } {
   const agent = allMockAgents().find((item) => item.id === id);
   if (!agent) {
     return {
@@ -91,7 +99,7 @@ function allMockPermissions(): PermissionView[] {
   return [...allPermissions, ...granted].map((permission) => overrides.get(permission.id) ?? permission);
 }
 
-export function mockPermissions(status: PermissionStatus | undefined): Page<PermissionView> {
+function mockPermissions(status: PermissionStatus | undefined): Page<PermissionView> {
   const items = allMockPermissions();
   return {
     items: status ? items.filter((permission) => permission.status === status) : items,
@@ -99,11 +107,11 @@ export function mockPermissions(status: PermissionStatus | undefined): Page<Perm
   };
 }
 
-export function mockPermission(id: string): PermissionView | undefined {
+function mockPermission(id: string): PermissionView | undefined {
   return allMockPermissions().find((permission) => permission.id === id);
 }
 
-export function mockGrant(body: GrantRequest): PermissionView | { error: ApiError } {
+function mockGrant(body: GrantRequest): PermissionView | { error: ApiError } {
   if (!allMockAgents().some((agent) => agent.id === body.agentId && agent.status === 'active')) {
     return { error: errors.INVALID_INPUT };
   }
@@ -146,7 +154,7 @@ function allowListRejected(body: GrantRequest): boolean {
   return body.merchants.mode === 'allow' && body.merchants.list.some((ref) => mockMerchant(ref)?.verified !== true);
 }
 
-export function mockChange(id: string, body: GrantRequest): PermissionView | { error: ApiError; status: number } {
+function mockChange(id: string, body: GrantRequest): PermissionView | { error: ApiError; status: number } {
   const current = mockPermission(id);
   if (!current) return { error: errors.NOT_FOUND, status: 404 };
   if (current.status !== 'active') return { error: errors.STATE_CONFLICT, status: 409 };
@@ -190,7 +198,7 @@ export function mockChange(id: string, body: GrantRequest): PermissionView | { e
   return next;
 }
 
-export function mockRevoke(id: string): RevokeResult | { error: ApiError; status: number } {
+function mockRevoke(id: string): RevokeResult | { error: ApiError; status: number } {
   const current = mockPermission(id);
   if (!current) return { error: errors.NOT_FOUND, status: 404 };
   if (current.status !== 'active') return { error: errors.STATE_CONFLICT, status: 409 };
@@ -227,32 +235,61 @@ function allMockPayments(): PaymentView[] {
   );
 }
 
-function approvalFrom(payment: PaymentView): ApprovalView {
+function approvalExpiry(id: string): number {
+  let expiresAt = approvalExpiries.get(id);
+  if (expiresAt === undefined) {
+    expiresAt = Date.now() + 15 * 60 * 1000;
+    approvalExpiries.set(id, expiresAt);
+  }
+  return expiresAt;
+}
+
+function expireApproval(payment: PaymentView): void {
+  paymentOverrides.set(payment.id, { ...payment, approval: 'expired' });
+  resolvedApprovals.add(payment.id);
+}
+
+function approvalFrom(payment: PaymentView, expiresAt: number): ApprovalView {
   return {
     id: payment.id,
     payment,
-    expiresAt: '2026-12-18T09:00:00.000Z',
+    expiresAt: new Date(expiresAt).toISOString(),
     challenge: 'mock-challenge',
   };
 }
 
-export function mockApprovals(): Page<ApprovalView> {
-  const items = allMockPayments()
-    .filter((payment) => payment.state === 'PENDING_APPROVAL' && !resolvedApprovals.has(payment.id))
-    .map(approvalFrom);
+function mockApprovals(): Page<ApprovalView> {
+  const now = Date.now();
+  const items = allMockPayments().flatMap((payment) => {
+    if (payment.state !== 'PENDING_APPROVAL' || resolvedApprovals.has(payment.id)) return [];
+    const expiresAt = approvalExpiry(payment.id);
+    if (expiresAt <= now) {
+      expireApproval(payment);
+      return [];
+    }
+    return [approvalFrom(payment, expiresAt)];
+  });
   return { items, nextCursor: null };
 }
 
-export function mockApproval(id: string): ApprovalView | undefined {
+function mockApproval(id: string): ApprovalView | undefined {
   return mockApprovals().items.find((approval) => approval.id === id);
 }
 
-export function mockResolveApproval(
+function mockResolveApproval(
   id: string,
   decision: 'approve' | 'reject',
 ): PaymentView | { error: ApiError; status: number } {
   const approval = mockApproval(id);
-  if (!approval) return { error: errors.NOT_FOUND, status: 404 };
+  if (!approval) {
+    const payment = allMockPayments().find((item) => item.id === id);
+    if (payment?.approval === 'expired') return { error: errors.STATE_CONFLICT, status: 409 };
+    return { error: errors.NOT_FOUND, status: 404 };
+  }
+  if (Date.parse(approval.expiresAt) <= Date.now()) {
+    expireApproval(approval.payment);
+    return { error: errors.STATE_CONFLICT, status: 409 };
+  }
   const payment: PaymentView = {
     ...approval.payment,
     state: decision === 'approve' ? 'AUTHORIZED' : 'CANCELLED',
@@ -263,17 +300,17 @@ export function mockResolveApproval(
   return payment;
 }
 
-export function mockPayments(): Page<PaymentView> {
+function mockPayments(): Page<PaymentView> {
   return { items: allMockPayments(), nextCursor: null };
 }
 
-export function mockPayment(id: string): PaymentView | undefined {
+function mockPayment(id: string): PaymentView | undefined {
   return allMockPayments().find((payment) => payment.id === id);
 }
 
 const IN_FLIGHT = new Set(['PENDING_APPROVAL', 'AUTHORIZED', 'SUBMITTING', 'UNKNOWN', 'NEEDS_REVIEW']);
 
-export function mockStop(): StopView {
+function mockStop(): StopView {
   return {
     stopped: spendingStopped,
     inFlight: allMockPayments().filter((payment) => IN_FLIGHT.has(payment.state)),
@@ -281,20 +318,46 @@ export function mockStop(): StopView {
   };
 }
 
-export function mockSetStop(stopped: boolean): StopView {
+function mockSetStop(stopped: boolean): StopView {
   spendingStopped = stopped;
   return mockStop();
 }
 
-export function mockUpcoming(): UpcomingView {
+function mockUpcoming(): UpcomingView {
   return {
     pending: allMockPayments().filter((payment) => UPCOMING_STATES.has(payment.state)),
     recurring: recurringCharges,
   };
 }
 
-export function mockError(
-  code: 'NOT_FOUND' | 'UNAVAILABLE' | 'INVALID_INPUT' | 'STATE_CONFLICT' | 'UNAUTHENTICATED',
-): ApiError {
-  return errors[code];
+  return {
+    mockAgents,
+    mockRegisterAgent,
+    mockIssueToken,
+    mockPermissions,
+    mockPermission,
+    mockGrant,
+    mockChange,
+    mockRevoke,
+    mockApprovals,
+    mockApproval,
+    mockResolveApproval,
+    mockPayments,
+    mockPayment,
+    mockStop,
+    mockSetStop,
+    mockUpcoming,
+    mockError,
+  };
+}
+
+const mocksByAccount = new Map<string, ReturnType<typeof createAccountMocks>>();
+
+export function forAccount(accountId: string): ReturnType<typeof createAccountMocks> {
+  let mocks = mocksByAccount.get(accountId);
+  if (!mocks) {
+    mocks = createAccountMocks();
+    mocksByAccount.set(accountId, mocks);
+  }
+  return mocks;
 }

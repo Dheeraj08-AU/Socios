@@ -14,8 +14,9 @@ const errors = {
 export const MOCK_SESSION_COOKIE = 'hiab_session';
 
 type Account = MeView & { credentialId: string };
-type Pending = { purpose: 'register' | 'login'; email?: string; displayName?: string };
+type Pending = { purpose: 'register' | 'login'; email?: string; displayName?: string; expiresAt: number };
 
+const CHALLENGE_TIMEOUT_MS = 300_000;
 const accounts: Account[] = [];
 const sessions = new Map<string, string>();
 const pending = new Map<string, Pending>();
@@ -28,6 +29,16 @@ function challenge(): string {
   const bytes = new Uint8Array(32);
   crypto.getRandomValues(bytes);
   return base64url(bytes);
+}
+
+function pendingChallenge(value: string | undefined): Pending | undefined {
+  if (!value) return undefined;
+  const issued = pending.get(value);
+  if (issued && issued.expiresAt <= Date.now()) {
+    pending.delete(value);
+    return undefined;
+  }
+  return issued;
 }
 
 function normaliseEmail(email: string): string {
@@ -120,7 +131,7 @@ export function mockRegistrationOptions(
     };
   }
   const value = challenge();
-  pending.set(value, { purpose: 'register', email, displayName });
+  pending.set(value, { purpose: 'register', email, displayName, expiresAt: Date.now() + CHALLENGE_TIMEOUT_MS });
   const rp = relyingParty(request);
   const userId = new Uint8Array(16);
   crypto.getRandomValues(userId);
@@ -133,7 +144,7 @@ export function mockRegistrationOptions(
         { type: 'public-key', alg: -7 },
         { type: 'public-key', alg: -257 },
       ],
-      timeout: 300_000,
+      timeout: CHALLENGE_TIMEOUT_MS,
       attestation: 'none',
       authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
     },
@@ -150,7 +161,7 @@ export function mockFinishRegistration(
   const email = normaliseEmail(input.email);
   const displayName = input.displayName.trim();
   const answered = clientChallenge(input.response);
-  const issued = answered ? pending.get(answered) : undefined;
+  const issued = pendingChallenge(answered);
   if (!answered || !issued || issued.purpose !== 'register' || issued.email !== email || issued.displayName !== displayName) {
     return { error: errors.UNAUTHENTICATED, status: 401 };
   }
@@ -185,11 +196,11 @@ export function mockFinishRegistration(
 
 export function mockLoginOptions(request: Request): Record<string, unknown> {
   const value = challenge();
-  pending.set(value, { purpose: 'login' });
+  pending.set(value, { purpose: 'login', expiresAt: Date.now() + CHALLENGE_TIMEOUT_MS });
   return {
     challenge: value,
     rpId: relyingParty(request).id,
-    timeout: 300_000,
+    timeout: CHALLENGE_TIMEOUT_MS,
     userVerification: 'required',
   };
 }
@@ -198,7 +209,7 @@ export function mockFinishLogin(
   response: unknown,
 ): { me: MeView; token: string } | { error: ApiError; status: number } {
   const answered = clientChallenge(response);
-  const issued = answered ? pending.get(answered) : undefined;
+  const issued = pendingChallenge(answered);
   if (!answered || !issued || issued.purpose !== 'login') return { error: errors.UNAUTHENTICATED, status: 401 };
   pending.delete(answered);
   if (typeof response !== 'object' || response === null || !('id' in response) || typeof response.id !== 'string') {
