@@ -1,10 +1,12 @@
 import type { AgentView, ApiError, Page, PermissionStatus, PermissionView, RevokeResult } from '#shared';
+import { safeText } from '#shared';
 import { agentsPage } from '../fixtures/agents.ts';
 import { allPermissions } from '../fixtures/permissions.ts';
 import { errors, revokeResult } from '../fixtures/responses.ts';
 import type { GrantRequest } from '../lib/grant.ts';
 import { mockMerchant } from './merchants.ts';
 
+const agentNameSchema = safeText(80);
 const granted: PermissionView[] = [];
 const overrides = new Map<string, PermissionView>();
 const registered: AgentView[] = [];
@@ -23,8 +25,8 @@ export function mockAgents(): Page<AgentView> {
 }
 
 export function mockRegisterAgent(name: string): AgentView | { error: ApiError } {
-  const trimmed = name.trim();
-  if (trimmed.length < 1 || trimmed.length > 80) {
+  const parsedName = agentNameSchema.safeParse(name);
+  if (!parsedName.success) {
     return {
       error: {
         error: {
@@ -35,6 +37,7 @@ export function mockRegisterAgent(name: string): AgentView | { error: ApiError }
       },
     };
   }
+  const trimmed = parsedName.data;
   const agent: AgentView = {
     id: `0193f5a0-0000-7000-8000-${String(registered.length + 101).padStart(12, '0')}`,
     name: trimmed,
