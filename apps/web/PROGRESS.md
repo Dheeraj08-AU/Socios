@@ -16,6 +16,7 @@ Person B's tracking list. Screen rules are in [specs/web.md](../../specs/web.md)
 | [#10](https://github.com/Dheeraj08-AU/Socios/pull/10) | Grant form, merchant search and review | Open |
 | [#11](https://github.com/Dheeraj08-AU/Socios/pull/11) | Permission change and revoke | Open |
 | [#12](https://github.com/Dheeraj08-AU/Socios/pull/12) | Agent registration and token issue | Open |
+| [#13](https://github.com/Dheeraj08-AU/Socios/pull/13) | T-01 Playwright test against mocks | Open |
 
 ## Phase 1
 
@@ -32,7 +33,7 @@ Person B's tracking list. Screen rules are in [specs/web.md](../../specs/web.md)
 - [x] Home shows the active permissions summary
 - [ ] Passkey sign-in and sign-out
 - [ ] Account menu (needs A's `GET /me` type)
-- [ ] T-01 Playwright test against mocks
+- [x] T-01 Playwright test against mocks. Step 1, passkey sign-in, waits on A's API and is skipped.
 
 ## Waiting on A
 
