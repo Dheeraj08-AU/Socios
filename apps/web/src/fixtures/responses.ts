@@ -24,7 +24,7 @@ export const errors = {
   INVALID_INPUT: error('INVALID_INPUT', 'validTo must be after validFrom'),
   UNAUTHENTICATED: error('UNAUTHENTICATED', 'Sign in again'),
   FORBIDDEN: error('FORBIDDEN', 'This permission belongs to another account'),
-  NOT_FOUND: error('NOT_FOUND', 'Permission not found'),
+  NOT_FOUND: error('NOT_FOUND', 'Resource not found'),
   IDEMPOTENCY_CONFLICT: error('IDEMPOTENCY_CONFLICT', 'This key was already used for a different request'),
   STATE_CONFLICT: error('STATE_CONFLICT', 'This permission changed since you opened it'),
   RATE_LIMITED: error('RATE_LIMITED', 'Too many attempts, try again shortly'),
