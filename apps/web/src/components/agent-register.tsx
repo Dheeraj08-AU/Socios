@@ -11,18 +11,22 @@ export function AgentRegister() {
 
   async function register() {
     setError('');
-    const response = await fetch('/v1/agents', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ name }),
-    });
-    const body: unknown = await response.json();
-    if (!response.ok) {
-      setError(parseApiError(body).error.message);
-      return;
+    try {
+      const response = await fetch('/v1/agents', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ name }),
+      });
+      const body: unknown = await response.json();
+      if (!response.ok) {
+        setError(parseApiError(body).error.message);
+        return;
+      }
+      setName('');
+      router.refresh();
+    } catch {
+      setError("We can't tell whether this finished. Reload before trying again.");
     }
-    setName('');
-    router.refresh();
   }
 
   return (
