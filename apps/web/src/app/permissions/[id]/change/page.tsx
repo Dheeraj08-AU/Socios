@@ -3,34 +3,20 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ApiErrorView } from '../../../../components/api-error.tsx';
 import { GrantForm } from '../../../../components/grant-form.tsx';
-import { getPermission, listAgents } from '../../../../lib/api.ts';
-import { apiOrigin } from '../../../../lib/api-origin.ts';
+import { getPermission, listAgents, listCategories } from '../../../../lib/api.ts';
 import { draftFromPermission } from '../../../../lib/grant.ts';
 
 export const metadata: Metadata = { title: 'Change permission' };
 
-async function loadCategories(): Promise<string[] | null> {
-  const origin = apiOrigin();
-  if (!origin) return null;
-  const response = await fetch(`${origin}/v1/categories`, { cache: 'no-store' });
-  if (!response.ok) return null;
-  const body = (await response.json()) as { items: string[] };
-  return body.items;
-}
-
 export default async function ChangePermissionPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [permission, agents, categories] = await Promise.all([getPermission(id), listAgents(), loadCategories()]);
+  const [permission, agents, categories] = await Promise.all([getPermission(id), listAgents(), listCategories()]);
   if (!permission.ok) {
     if (permission.error.error.code === 'NOT_FOUND') notFound();
     return <ApiErrorView error={permission.error} />;
   }
   if (!agents.ok) return <ApiErrorView error={agents.error} />;
-  if (!categories) {
-    return (
-      <ApiErrorView error={{ error: { code: 'UNAVAILABLE', message: 'Cannot load categories', requestId: 'local' } }} />
-    );
-  }
+  if (!categories.ok) return <ApiErrorView error={categories.error} />;
   if (permission.data.status !== 'active') {
     return <p className="notice">This permission is {permission.data.status} and cannot be changed.</p>;
   }
@@ -46,7 +32,7 @@ export default async function ChangePermissionPage({ params }: { params: Promise
       </header>
       <GrantForm
         agents={agents.data.items}
-        categories={categories}
+        categories={categories.data.items}
         initial={draftFromPermission(permission.data)}
         permissionId={id}
       />

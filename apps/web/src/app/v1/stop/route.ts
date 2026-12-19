@@ -1,15 +1,14 @@
 import { NextResponse } from 'next/server';
-import { unavailableError } from '../../../lib/api-error.ts';
-import { loadMocks } from '../../../mocks/enabled.ts';
+import { openMocks } from '../../../mocks/guard.ts';
 
-export async function GET() {
-  const mocks = await loadMocks();
-  if (!mocks) return NextResponse.json(unavailableError(), { status: 503 });
-  return NextResponse.json(mocks.mockStop());
+export async function GET(request: Request) {
+  const opened = await openMocks(request);
+  if (opened.response) return opened.response;
+  return NextResponse.json(opened.mocks.mockStop());
 }
 
-export async function POST() {
-  const mocks = await loadMocks();
-  if (!mocks) return NextResponse.json(unavailableError(), { status: 503 });
-  return NextResponse.json(mocks.mockSetStop(true));
+export async function POST(request: Request) {
+  const opened = await openMocks(request);
+  if (opened.response) return opened.response;
+  return NextResponse.json(opened.mocks.mockSetStop(true));
 }

@@ -1,9 +1,9 @@
 import { CATEGORIES } from '#shared';
 import { NextResponse } from 'next/server';
-import { unavailableError } from '../../../lib/api-error.ts';
-import { mocksEnabled } from '../../../mocks/enabled.ts';
+import { openMocks } from '../../../mocks/guard.ts';
 
-export function GET() {
-  if (!mocksEnabled()) return NextResponse.json(unavailableError(), { status: 503 });
+export async function GET(request: Request) {
+  const opened = await openMocks(request);
+  if (opened.response) return opened.response;
   return NextResponse.json({ items: [...CATEGORIES] });
 }

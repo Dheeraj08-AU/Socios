@@ -314,6 +314,8 @@ export function mockSetStop(stopped: boolean): StopView {
   return mockStop();
 }
 
-export function mockError(code: 'NOT_FOUND' | 'UNAVAILABLE' | 'INVALID_INPUT' | 'STATE_CONFLICT'): ApiError {
+export function mockError(
+  code: 'NOT_FOUND' | 'UNAVAILABLE' | 'INVALID_INPUT' | 'STATE_CONFLICT' | 'UNAUTHENTICATED',
+): ApiError {
   return errors[code];
 }

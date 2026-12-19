@@ -2,8 +2,10 @@ import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import type { ReactNode } from 'react';
+import { AccountMenu } from '../components/account-menu.tsx';
 import { PageBackdrop } from '../components/effects.tsx';
 import { StopButton } from '../components/stop-button.tsx';
+import { getMe } from '../lib/api.ts';
 import { MainNav } from './main-nav.tsx';
 import './globals.css';
 
@@ -26,6 +28,7 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   // Every page is rendered per request so each response gets a fresh CSP nonce.
   await connection();
+  const me = await getMe();
 
   return (
     <html lang="en">
@@ -45,8 +48,15 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               </svg>
               <span>HIAB</span>
             </Link>
-            <MainNav />
-            <StopButton />
+            {me.ok ? <MainNav /> : null}
+            {me.ok ? <StopButton /> : null}
+            {me.ok ? (
+              <AccountMenu displayName={me.data.displayName} />
+            ) : (
+              <Link href="/signin" className="button button-secondary sign-in-link">
+                Sign in
+              </Link>
+            )}
           </div>
         </header>
         <main id="main" className="content">

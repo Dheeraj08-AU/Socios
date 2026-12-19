@@ -664,6 +664,34 @@ a {
   margin-left: auto;
 }
 
+.sign-in-link {
+  margin-left: auto;
+}
+
+.account-menu {
+  position: relative;
+}
+
+.account-menu summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.account-menu-panel {
+  position: absolute;
+  right: 0;
+  z-index: 12;
+  display: grid;
+  gap: 0.5rem;
+  min-width: 12rem;
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
 .token-box {
   display: grid;
   gap: 0.5rem;
