@@ -11,6 +11,8 @@ import type {
 } from '#shared';
 import { agentsPage } from '../fixtures/agents.ts';
 import { notOnAllowListPayment, paymentsPage, untrustedTextPayment } from '../fixtures/payments.ts';
+import { recurringCharges } from '../fixtures/recurring.ts';
+import { UPCOMING_STATES, type UpcomingView } from '../lib/upcoming.ts';
 import { allPermissions } from '../fixtures/permissions.ts';
 import { errors, revokeResult } from '../fixtures/responses.ts';
 import type { GrantRequest } from '../lib/grant.ts';
@@ -312,13 +314,20 @@ function mockStop(): StopView {
   return {
     stopped: spendingStopped,
     inFlight: allMockPayments().filter((payment) => IN_FLIGHT.has(payment.state)),
-    recurring: [],
+    recurring: recurringCharges,
   };
 }
 
 function mockSetStop(stopped: boolean): StopView {
   spendingStopped = stopped;
   return mockStop();
+}
+
+function mockUpcoming(): UpcomingView {
+  return {
+    pending: allMockPayments().filter((payment) => UPCOMING_STATES.has(payment.state)),
+    recurring: recurringCharges,
+  };
 }
 
   return {
@@ -337,6 +346,7 @@ function mockSetStop(stopped: boolean): StopView {
     mockPayment,
     mockStop,
     mockSetStop,
+    mockUpcoming,
     mockError,
   };
 }
