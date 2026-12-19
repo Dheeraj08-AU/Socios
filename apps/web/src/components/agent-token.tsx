@@ -34,6 +34,8 @@ export function AgentToken({
       }
       setToken((body as { token: string }).token);
       setIssued(true);
+    } catch {
+      setError("We can't check this safely right now. Reload before trying again.");
     } finally {
       setPending(false);
     }
