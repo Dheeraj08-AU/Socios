@@ -14,11 +14,17 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const opened = await openMocks(request);
   if (opened.response) return opened.response;
   const { id } = await context.params;
-  const body = (await request.json()) as { decision?: unknown };
-  if (body.decision !== 'approve' && body.decision !== 'reject') {
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
     return NextResponse.json(opened.mocks.mockError('INVALID_INPUT'), { status: 400 });
   }
-  const result = opened.mocks.mockResolveApproval(id, body.decision);
+  const decision = body && typeof body === 'object' && 'decision' in body ? body.decision : undefined;
+  if (decision !== 'approve' && decision !== 'reject') {
+    return NextResponse.json(opened.mocks.mockError('INVALID_INPUT'), { status: 400 });
+  }
+  const result = opened.mocks.mockResolveApproval(id, decision);
   if ('error' in result) return NextResponse.json(result.error, { status: result.status });
   return NextResponse.json(result);
 }

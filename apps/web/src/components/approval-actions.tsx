@@ -11,17 +11,21 @@ export function ApprovalActions({ approvalId }: { approvalId: string }) {
 
   async function resolve(decision: 'approve' | 'reject') {
     setError('');
-    const response = await fetch(`/v1/approvals/${approvalId}`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ decision }),
-    });
-    const body: unknown = await response.json();
-    if (!response.ok) {
-      setError(parseApiError(body).error.message);
-      return;
+    try {
+      const response = await fetch(`/v1/approvals/${approvalId}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ decision }),
+      });
+      const body: unknown = await response.json();
+      if (!response.ok) {
+        setError(parseApiError(body).error.message);
+        return;
+      }
+      setResult(body as PaymentView);
+    } catch {
+      setError("We can't tell whether this finished. Reload before trying again.");
     }
-    setResult(body as PaymentView);
   }
 
   if (result) {
