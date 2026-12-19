@@ -8,8 +8,10 @@ export function AgentRegister() {
   const router = useRouter();
   const [name, setName] = useState('');
   const [error, setError] = useState('');
+  const [pending, setPending] = useState(false);
 
   async function register() {
+    setPending(true);
     setError('');
     try {
       const response = await fetch('/v1/agents', {
@@ -26,6 +28,8 @@ export function AgentRegister() {
       router.refresh();
     } catch {
       setError("We can't tell whether this finished. Reload before trying again.");
+    } finally {
+      setPending(false);
     }
   }
 
@@ -46,8 +50,8 @@ export function AgentRegister() {
         Agent name
         <input value={name} onChange={(event) => { setName(event.target.value); }} required maxLength={80} />
       </label>
-      <button type="submit" className="button button-primary">
-        Register agent
+      <button type="submit" className="button button-primary" disabled={pending}>
+        {pending ? 'Registering…' : 'Register agent'}
       </button>
     </form>
   );
