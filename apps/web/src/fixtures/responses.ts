@@ -21,10 +21,10 @@ const error = <C extends ApiErrorCode>(code: C, message: string) => ({
 
 /** One error body per code in `API_ERROR_CODES`; a code added there fails the type check until it is here. */
 export const errors = {
-  INVALID_INPUT: error('INVALID_INPUT', 'validTo must be after validFrom'),
+  INVALID_INPUT: error('INVALID_INPUT', 'Invalid input'),
   UNAUTHENTICATED: error('UNAUTHENTICATED', 'Sign in again'),
   FORBIDDEN: error('FORBIDDEN', 'This permission belongs to another account'),
-  NOT_FOUND: error('NOT_FOUND', 'Permission not found'),
+  NOT_FOUND: error('NOT_FOUND', 'Resource not found'),
   IDEMPOTENCY_CONFLICT: error('IDEMPOTENCY_CONFLICT', 'This key was already used for a different request'),
   STATE_CONFLICT: error('STATE_CONFLICT', 'This permission changed since you opened it'),
   RATE_LIMITED: error('RATE_LIMITED', 'Too many attempts, try again shortly'),
