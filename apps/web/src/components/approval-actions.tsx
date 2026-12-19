@@ -11,7 +11,7 @@ export function ApprovalActions({ approvalId }: { approvalId: string }) {
 
   async function resolve(decision: 'approve' | 'reject') {
     setError('');
-try {
+    try {
       const response = await fetch(`/v1/approvals/${approvalId}`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -26,6 +26,7 @@ try {
     } catch {
       setError("We can't tell whether this finished. Reload before trying again.");
     }
+  }
 
   if (result) {
     return (

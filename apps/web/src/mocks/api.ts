@@ -21,6 +21,7 @@ const registered: AgentView[] = [];
 const tokenIssued = new Set<string>();
 const paymentOverrides = new Map<string, PaymentView>();
 const resolvedApprovals = new Set<string>();
+const approvalExpiries = new Map<string, number>();
 
 export { mocksEnabled } from './enabled.ts';
 
@@ -223,19 +224,40 @@ function allMockPayments(): PaymentView[] {
   );
 }
 
-function approvalFrom(payment: PaymentView): ApprovalView {
+function approvalExpiry(id: string): number {
+  let expiresAt = approvalExpiries.get(id);
+  if (expiresAt === undefined) {
+    expiresAt = Date.now() + 15 * 60 * 1000;
+    approvalExpiries.set(id, expiresAt);
+  }
+  return expiresAt;
+}
+
+function expireApproval(payment: PaymentView): void {
+  paymentOverrides.set(payment.id, { ...payment, approval: 'expired' });
+  resolvedApprovals.add(payment.id);
+}
+
+function approvalFrom(payment: PaymentView, expiresAt: number): ApprovalView {
   return {
     id: payment.id,
     payment,
-    expiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+    expiresAt: new Date(expiresAt).toISOString(),
     challenge: 'mock-challenge',
   };
 }
 
 export function mockApprovals(): Page<ApprovalView> {
-  const items = allMockPayments()
-    .filter((payment) => payment.state === 'PENDING_APPROVAL' && !resolvedApprovals.has(payment.id))
-    .map(approvalFrom);
+  const now = Date.now();
+  const items = allMockPayments().flatMap((payment) => {
+    if (payment.state !== 'PENDING_APPROVAL' || resolvedApprovals.has(payment.id)) return [];
+    const expiresAt = approvalExpiry(payment.id);
+    if (expiresAt <= now) {
+      expireApproval(payment);
+      return [];
+    }
+    return [approvalFrom(payment, expiresAt)];
+  });
   return { items, nextCursor: null };
 }
 
@@ -248,7 +270,15 @@ export function mockResolveApproval(
   decision: 'approve' | 'reject',
 ): PaymentView | { error: ApiError; status: number } {
   const approval = mockApproval(id);
-  if (!approval) return { error: errors.NOT_FOUND, status: 404 };
+  if (!approval) {
+    const payment = allMockPayments().find((item) => item.id === id);
+    if (payment?.approval === 'expired') return { error: errors.STATE_CONFLICT, status: 409 };
+    return { error: errors.NOT_FOUND, status: 404 };
+  }
+  if (Date.parse(approval.expiresAt) <= Date.now()) {
+    expireApproval(approval.payment);
+    return { error: errors.STATE_CONFLICT, status: 409 };
+  }
   const payment: PaymentView = {
     ...approval.payment,
     state: decision === 'approve' ? 'AUTHORIZED' : 'CANCELLED',
