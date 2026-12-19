@@ -1,6 +1,7 @@
 import type { Money } from '#shared';
 
 export type ListMode = 'any' | 'allow' | 'block';
+type DraftListMode = ListMode | 'invalid';
 export type Period = 'day' | 'week' | 'month';
 
 export type GrantDraft = {
@@ -11,9 +12,9 @@ export type GrantDraft = {
   validFrom: string;
   validTo: string;
   approvalRupees: string;
-  merchantMode: ListMode;
+  merchantMode: DraftListMode;
   merchantRefs: string[];
-  categoryMode: ListMode;
+  categoryMode: DraftListMode;
   categories: string[];
   timezone: string;
   strictMetadata: boolean;
@@ -36,12 +37,12 @@ export type GrantRequest = {
 const LOCAL = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
 
 /** Rupee text to minor units. Display input only; the server still validates the amount. */
-export function rupeesToMoney(input: string): Money | null {
+export function rupeesToMoney(input: string, allowZero = false): Money | null {
   const trimmed = input.trim();
   if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) return null;
   const [rupees = '0', paise = ''] = trimmed.split('.');
   const value = Number(rupees) * 100 + Number(paise.padEnd(2, '0'));
-  if (!Number.isSafeInteger(value) || value <= 0) return null;
+  if (!Number.isSafeInteger(value) || value < 0 || (!allowZero && value === 0)) return null;
   return { value, currency: 'INR' };
 }
 
@@ -56,15 +57,20 @@ export function zonedLocalToUtc(local: string, timeZone: string): string | null 
     Number(match[4]),
     Number(match[5]),
   );
-  const formatter = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  });
+  let formatter: Intl.DateTimeFormat;
+  try {
+    formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    });
+  } catch {
+    return null;
+  }
   let utc = wanted;
   for (let i = 0; i < 3; i++) {
     const parts = Object.fromEntries(formatter.formatToParts(new Date(utc)).map((part) => [part.type, part.value]));
@@ -82,10 +88,12 @@ export function zonedLocalToUtc(local: string, timeZone: string): string | null 
 
 export function draftToRequest(draft: GrantDraft): { ok: true; request: GrantRequest } | { ok: false; message: string } {
   const perPaymentMax = rupeesToMoney(draft.perPaymentRupees);
-  const approvalThreshold = rupeesToMoney(draft.approvalRupees);
+  const approvalThreshold = rupeesToMoney(draft.approvalRupees, true);
   if (!draft.agentId) return { ok: false, message: 'Choose an agent.' };
+  if (draft.merchantMode === 'invalid') return { ok: false, message: 'Choose a valid merchant mode.' };
+  if (draft.categoryMode === 'invalid') return { ok: false, message: 'Choose a valid category mode.' };
   if (!perPaymentMax) return { ok: false, message: 'Enter a per-payment maximum above zero.' };
-  if (!approvalThreshold) return { ok: false, message: 'Enter an approval threshold above zero.' };
+  if (!approvalThreshold) return { ok: false, message: 'Enter a non-negative approval threshold.' };
   const hasLimit = draft.periodLimitRupees.trim() !== '';
   const hasPeriod = draft.period !== '';
   if (hasLimit !== hasPeriod) return { ok: false, message: 'Set both a period limit and a period, or neither.' };
@@ -137,8 +145,9 @@ export function draftParams(draft: GrantDraft): string {
   return params.toString();
 }
 
-function listMode(value: string | undefined): ListMode {
-  return value === 'allow' || value === 'block' ? value : 'any';
+function listMode(value: string | string[] | undefined): DraftListMode {
+  if (value === undefined) return 'any';
+  return value === 'any' || value === 'allow' || value === 'block' ? value : 'invalid';
 }
 
 export function draftFromParams(params: Record<string, string | string[] | undefined>): GrantDraft {
@@ -155,9 +164,9 @@ export function draftFromParams(params: Record<string, string | string[] | undef
     validFrom: one('validFrom'),
     validTo: one('validTo'),
     approvalRupees: one('approvalRupees'),
-    merchantMode: listMode(one('merchantMode')),
+    merchantMode: listMode(params.merchantMode),
     merchantRefs: one('merchantRefs').split(',').filter(Boolean),
-    categoryMode: listMode(one('categoryMode')),
+    categoryMode: listMode(params.categoryMode),
     categories: one('categories').split(',').filter(Boolean),
     timezone: one('timezone'),
     strictMetadata: one('strictMetadata') === '1',

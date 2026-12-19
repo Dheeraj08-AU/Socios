@@ -1,4 +1,4 @@
-import type { AgentView, ApiError, Page, PermissionStatus, PermissionView } from '#shared';
+import type { AgentView, ApiError, MerchantView, Page, PermissionStatus, PermissionView } from '#shared';
 import { headers } from 'next/headers';
 import { parseApiError, unavailableError } from './api-error.ts';
 import { apiOrigin } from './api-origin.ts';
@@ -24,6 +24,16 @@ async function apiGet<T>(path: string): Promise<ApiResult<T>> {
 
 export function listAgents(): Promise<ApiResult<Page<AgentView>>> {
   return apiGet('/agents');
+}
+
+export async function resolveMerchants(refs: string[]): Promise<MerchantView[]> {
+  const merchants = await Promise.all(
+    refs.map(async (ref) => {
+      const result = await apiGet<Page<MerchantView>>(`/merchants?q=${encodeURIComponent(ref)}`);
+      return result.ok ? result.data.items.find((merchant) => merchant.ref === ref) : undefined;
+    }),
+  );
+  return merchants.filter((merchant): merchant is MerchantView => merchant !== undefined);
 }
 
 export function listPermissions(status: PermissionStatus): Promise<ApiResult<Page<PermissionView>>> {
