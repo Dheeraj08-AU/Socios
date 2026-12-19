@@ -1,5 +1,6 @@
-import type { AgentView, ApiError, Page, PermissionStatus, PermissionView, RevokeResult } from '#shared';
+import type { AgentView, ApiError, Page, PaymentView, PermissionStatus, PermissionView, RevokeResult } from '#shared';
 import { agentsPage } from '../fixtures/agents.ts';
+import { notOnAllowListPayment, paymentsPage, untrustedTextPayment } from '../fixtures/payments.ts';
 import { allPermissions } from '../fixtures/permissions.ts';
 import { errors, revokeResult } from '../fixtures/responses.ts';
 import type { GrantRequest } from '../lib/grant.ts';
@@ -203,6 +204,18 @@ export function mockRevoke(id: string): RevokeResult | { error: ApiError; status
     agent,
     outstanding: id === revokeResult.permission.id ? revokeResult.outstanding : [],
   };
+}
+
+function allMockPayments(): PaymentView[] {
+  return [...paymentsPage.items, untrustedTextPayment, notOnAllowListPayment];
+}
+
+export function mockPayments(): Page<PaymentView> {
+  return { items: allMockPayments(), nextCursor: null };
+}
+
+export function mockPayment(id: string): PaymentView | undefined {
+  return allMockPayments().find((payment) => payment.id === id);
 }
 
 export function mockError(code: 'NOT_FOUND' | 'UNAVAILABLE' | 'INVALID_INPUT' | 'STATE_CONFLICT'): ApiError {

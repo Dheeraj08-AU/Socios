@@ -1,4 +1,4 @@
-import type { AgentView, ApiError, Page, PermissionStatus, PermissionView } from '#shared';
+import type { AgentView, ApiError, Page, PaymentView, PermissionStatus, PermissionView } from '#shared';
 import { headers } from 'next/headers';
 import { parseApiError, unavailableError } from './api-error.ts';
 import { apiOrigin } from './api-origin.ts';
@@ -32,6 +32,14 @@ export function listPermissions(status: PermissionStatus): Promise<ApiResult<Pag
 
 export function getPermission(id: string): Promise<ApiResult<PermissionView>> {
   return apiGet(`/permissions/${encodeURIComponent(id)}`);
+}
+
+export function listPayments(): Promise<ApiResult<Page<PaymentView>>> {
+  return apiGet('/payments');
+}
+
+export function getPayment(id: string): Promise<ApiResult<PaymentView>> {
+  return apiGet(`/payments/${encodeURIComponent(id)}`);
 }
 
 export function isPermissionStatus(value: string | undefined): value is PermissionStatus {
