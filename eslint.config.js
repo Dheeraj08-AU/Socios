@@ -1,5 +1,7 @@
+
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
+import globals from 'globals';
 
 const fixturesImport = {
   group: ['**/fixtures', '**/fixtures/**'],
@@ -19,6 +21,12 @@ export default tseslint.config(
   },
   js.configs.recommended,
   {
+    files: ['scripts/**/*.mjs'],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
+  {
     files: ['**/*.ts', '**/*.tsx'],
     extends: [...tseslint.configs.strictTypeChecked],
     languageOptions: {
@@ -29,7 +37,6 @@ export default tseslint.config(
     },
   },
   {
-    // Web app rules from specs/web.md section 9.
     files: ['apps/web/src/**/*.ts', 'apps/web/src/**/*.tsx'],
     ignores: ['apps/web/src/fixtures/**'],
     rules: {

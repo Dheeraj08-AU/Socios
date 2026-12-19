@@ -117,3 +117,13 @@ Owners: **A** control and security backend, **B** frontend, **C** payments backe
 - **Provider capability.** Whether any available provider supports agent-initiated payment without the person present, and in test mode, is not confirmed. Razorpay lists UPI Reserve Pay, but test-mode support was not found. This is the first thing to verify.
 - **Bank acceptance of evidence.** No provider is known to verify HIAB's proof. It can be verified through HIAB's endpoint, which must be described as a simulation of bank verification.
 - **Hindsight data handling.** The pages reviewed did not state data residency, encryption or compliance certifications. Ask the vendor before storing real user data.
+
+## ADR-06: Groq for team-memory AI integration
+
+- Status: Approved by the project team.
+- Groq is used as the AI model for processing permitted team-memory context retrieved from Hindsight.
+- Only project-related, non-sensitive team knowledge may be sent to Groq.
+- Never send customer data, personal information, payment details, credentials, API keys, access tokens, or raw provider payloads.
+- Treat Hindsight memories and Groq responses as untrusted information. Validate outputs before using them.
+- Groq must never authorize, approve, initiate, or determine whether a payment is permitted. Payment decisions remain under HIAB's deterministic policy and PostgreSQL controls.
+- If Groq or Hindsight is unavailable, core payment safety and authorization must continue to work independently.
