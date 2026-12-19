@@ -16,6 +16,7 @@ import {
 } from '#db';
 import { hashCanonical, constantTimeEqual } from '#crypto';
 import { audit } from '#audit';
+import { issueEvidence } from '#evidence';
 import {
   HiabError,
   idempotencyKeySchema,
@@ -41,8 +42,6 @@ export type AgentIdentity = { personId: string; agentId: string };
 export type IntakeOptions = {
   /** Asked for an "unusual" hint only when given; it can only add an approval step. */
   memory?: Memory;
-  /** Extra work in the same transaction once the payment exists, such as issuing evidence. */
-  onAuthorized?: (tx: Tx, paymentId: string) => Promise<void>;
 };
 
 function invalid(what: string, cause: unknown): HiabError {
@@ -249,7 +248,6 @@ export async function requestPayment(
         approvalExpiresAt = opened.expiresAt.toISOString();
       }
       if (state === 'AUTHORIZED') {
-        await options.onAuthorized?.(tx, paymentId);
         await outbox.add(tx, { kind: 'payment.authorized', personId: agent.personId, dedupeKey: `payment.authorized:${paymentId}`, data: { paymentId } });
       }
       await outbox.add(tx, {
@@ -273,6 +271,8 @@ export async function requestPayment(
           unusualHint: unusual,
         },
       });
+      // Signed in the same transaction, so an authorized payment always has its evidence (FR-011).
+      if (state === 'AUTHORIZED') await issueEvidence(tx, paymentId);
       return { paymentId, state, reasons: result.reasons, ...(approvalExpiresAt && { approvalExpiresAt }) };
     });
   } catch (error) {
@@ -296,6 +296,11 @@ export async function recheck(tx: Tx, paymentId: string, options: { approved?: b
   const [payment] = await tx.select().from(payments).where(eq(payments.id, paymentId));
   if (!payment) throw new HiabError('NOT_FOUND', 'Payment not found');
   if (!payment.permissionVersionId) return { ok: false, reasons: [reason('NO_PERMISSION')] };
+  // A disabled agent or closed account sends nothing more.
+  const { rows: owners } = await tx.execute<{ usable: boolean }>(sql`
+    SELECT a.status = 'active' AND pe.status = 'active' AS usable
+    FROM agents a JOIN persons pe ON pe.id = a.person_id WHERE a.id = ${payment.agentId}`);
+  if (owners[0]?.usable !== true) return { ok: false, reasons: [reason('NO_PERMISSION')] };
   const { rows } = await tx.execute<{ permission_id: string }>(sql`SELECT permission_id FROM permission_versions WHERE id = ${payment.permissionVersionId}`);
   const permissionId = rows[0]?.permission_id;
   if (permissionId === undefined) return { ok: false, reasons: [reason('NO_PERMISSION')] };
