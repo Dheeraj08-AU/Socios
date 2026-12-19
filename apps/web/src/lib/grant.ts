@@ -127,6 +127,57 @@ export function draftToRequest(draft: GrantDraft): { ok: true; request: GrantReq
   };
 }
 
+export function moneyToRupees(money: Money): string {
+  return (money.value / 100).toFixed(2);
+}
+
+export function utcToZonedLocal(iso: string, timeZone: string): string {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    })
+      .formatToParts(new Date(iso))
+      .map((part) => [part.type, part.value]),
+  );
+  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
+}
+
+export function draftFromPermission(permission: {
+  agentId: string;
+  perPaymentMax: Money;
+  periodLimit?: Money;
+  period?: Period;
+  validFrom: string;
+  validTo: string;
+  approvalThreshold: Money;
+  merchants: { mode: ListMode; list: string[] };
+  categories: { mode: ListMode; list: string[] };
+  timezone: string;
+  strictMetadata: boolean;
+}): GrantDraft {
+  return {
+    agentId: permission.agentId,
+    perPaymentRupees: moneyToRupees(permission.perPaymentMax),
+    periodLimitRupees: permission.periodLimit ? moneyToRupees(permission.periodLimit) : '',
+    period: permission.period ?? '',
+    validFrom: utcToZonedLocal(permission.validFrom, permission.timezone),
+    validTo: utcToZonedLocal(permission.validTo, permission.timezone),
+    approvalRupees: moneyToRupees(permission.approvalThreshold),
+    merchantMode: permission.merchants.mode,
+    merchantRefs: permission.merchants.list,
+    categoryMode: permission.categories.mode,
+    categories: permission.categories.list,
+    timezone: permission.timezone,
+    strictMetadata: permission.strictMetadata,
+  };
+}
+
 export function draftParams(draft: GrantDraft): string {
   const params = new URLSearchParams();
   params.set('agentId', draft.agentId);

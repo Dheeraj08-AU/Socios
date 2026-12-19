@@ -1,11 +1,12 @@
-import type { AgentView, ApiError, Page, PermissionStatus, PermissionView } from '#shared';
+import type { AgentView, ApiError, Page, PermissionStatus, PermissionView, RevokeResult } from '#shared';
 import { agentsPage } from '../fixtures/agents.ts';
 import { allPermissions } from '../fixtures/permissions.ts';
-import { errors } from '../fixtures/responses.ts';
+import { errors, revokeResult } from '../fixtures/responses.ts';
 import type { GrantRequest } from '../lib/grant.ts';
 import { mockMerchant } from './merchants.ts';
 
 const granted: PermissionView[] = [];
+const overrides = new Map<string, PermissionView>();
 
 export { mocksEnabled } from './enabled.ts';
 
@@ -14,7 +15,7 @@ export function mockAgents(): Page<AgentView> {
 }
 
 function allMockPermissions(): PermissionView[] {
-  return [...allPermissions, ...granted];
+  return [...allPermissions, ...granted].map((permission) => overrides.get(permission.id) ?? permission);
 }
 
 export function mockPermissions(status: PermissionStatus | undefined): Page<PermissionView> {
@@ -68,6 +69,85 @@ export function mockGrant(body: GrantRequest): PermissionView | { error: ApiErro
   return permission;
 }
 
-export function mockError(code: 'NOT_FOUND' | 'UNAVAILABLE' | 'INVALID_INPUT'): ApiError {
+function allowListRejected(body: GrantRequest): boolean {
+  return body.merchants.mode === 'allow' && body.merchants.list.some((ref) => mockMerchant(ref)?.verified !== true);
+}
+
+export function mockChange(id: string, body: GrantRequest): PermissionView | { error: ApiError; status: number } {
+  const current = mockPermission(id);
+  if (!current) return { error: errors.NOT_FOUND, status: 404 };
+  if (current.status !== 'active') return { error: errors.STATE_CONFLICT, status: 409 };
+  if (body.agentId !== current.agentId) return { error: errors.INVALID_INPUT, status: 400 };
+  if (allowListRejected(body)) {
+    return {
+      status: 400,
+      error: {
+        error: {
+          code: 'INVALID_INPUT',
+          message: 'An allow list can only hold trusted merchants',
+          requestId: 'req_fixture_invalid_input',
+        },
+      },
+    };
+  }
+  const next: PermissionView = {
+    id: current.id,
+    agentId: current.agentId,
+    status: 'active',
+    version: current.version + 1,
+    timezone: body.timezone,
+    strictMetadata: body.strictMetadata,
+    perPaymentMax: body.perPaymentMax,
+    ...(body.periodLimit && body.period
+      ? {
+          periodLimit: body.periodLimit,
+          period: body.period,
+          ...(current.remaining && current.periodLimit ? { remaining: current.remaining } : { remaining: body.periodLimit }),
+        }
+      : {}),
+    validFrom: body.validFrom,
+    validTo: body.validTo,
+    approvalThreshold: body.approvalThreshold,
+    merchants: body.merchants,
+    categories: body.categories,
+  };
+  overrides.set(id, next);
+  const grantedIndex = granted.findIndex((permission) => permission.id === id);
+  if (grantedIndex >= 0) granted[grantedIndex] = next;
+  return next;
+}
+
+export function mockRevoke(id: string): RevokeResult | { error: ApiError; status: number } {
+  const current = mockPermission(id);
+  if (!current) return { error: errors.NOT_FOUND, status: 404 };
+  if (current.status !== 'active') return { error: errors.STATE_CONFLICT, status: 409 };
+  const agent = agentsPage.items.find((item) => item.id === current.agentId);
+  if (!agent) return { error: errors.NOT_FOUND, status: 404 };
+  const permission: PermissionView = {
+    id: current.id,
+    agentId: current.agentId,
+    status: 'revoked',
+    version: current.version,
+    timezone: current.timezone,
+    strictMetadata: current.strictMetadata,
+    perPaymentMax: current.perPaymentMax,
+    ...(current.periodLimit && current.period ? { periodLimit: current.periodLimit, period: current.period } : {}),
+    validFrom: current.validFrom,
+    validTo: current.validTo,
+    approvalThreshold: current.approvalThreshold,
+    merchants: current.merchants,
+    categories: current.categories,
+  };
+  overrides.set(id, permission);
+  const grantedIndex = granted.findIndex((item) => item.id === id);
+  if (grantedIndex >= 0) granted[grantedIndex] = permission;
+  return {
+    permission,
+    agent,
+    outstanding: id === revokeResult.permission.id ? revokeResult.outstanding : [],
+  };
+}
+
+export function mockError(code: 'NOT_FOUND' | 'UNAVAILABLE' | 'INVALID_INPUT' | 'STATE_CONFLICT'): ApiError {
   return errors[code];
 }

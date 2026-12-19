@@ -3,6 +3,7 @@
 import type { AgentView, MerchantView } from '#shared';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
+import { parseApiError } from '../lib/api-error.ts';
 import { draftParams, draftToRequest, type GrantDraft, type ListMode, type Period } from '../lib/grant.ts';
 
 const MODES: { value: ListMode; label: string }[] = [
@@ -15,16 +16,21 @@ export function GrantForm({
   agents,
   categories,
   initial,
+  permissionId,
   selectedMerchants,
 }: {
   agents: AgentView[];
   categories: string[];
   initial: GrantDraft;
+  permissionId?: string;
   selectedMerchants: MerchantView[];
 }) {
   const router = useRouter();
-  const zones = useMemo(() => Intl.supportedValuesOf('timeZone'), []);
   const [draft, setDraft] = useState<GrantDraft>(initial);
+  const zones = useMemo(() => {
+    const listed = Intl.supportedValuesOf('timeZone');
+    return listed.includes(draft.timezone) || !draft.timezone ? listed : [draft.timezone, ...listed];
+  }, [draft.timezone]);
 
   useEffect(() => {
     if (initial.timezone) return;
@@ -74,13 +80,27 @@ export function GrantForm({
     update({ merchantRefs: draft.merchantRefs.filter((item) => item !== ref) });
   }
 
-  function review() {
+  async function review() {
     const checked = draftToRequest(draft);
     if (!checked.ok) {
       setError(checked.message);
       return;
     }
-    router.push(`/permissions/new/review?${draftParams(draft)}`);
+    if (!permissionId) {
+      router.push(`/permissions/new/review?${draftParams(draft)}`);
+      return;
+    }
+    const response = await fetch(`/v1/permissions/${permissionId}/versions`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(checked.request),
+    });
+    if (!response.ok) {
+      setError(parseApiError(await response.json()).error.message);
+      return;
+    }
+    router.push(`/permissions/${permissionId}`);
+    router.refresh();
   }
 
   return (
@@ -88,7 +108,7 @@ export function GrantForm({
       className="grant-form"
       onSubmit={(event) => {
         event.preventDefault();
-        review();
+        void review();
       }}
     >
       {error ? (
@@ -99,7 +119,12 @@ export function GrantForm({
 
       <label>
         Agent
-        <select value={draft.agentId} onChange={(event) => { update({ agentId: event.target.value }); }} required>
+        <select
+          value={draft.agentId}
+          disabled={Boolean(permissionId)}
+          onChange={(event) => { update({ agentId: event.target.value }); }}
+          required
+        >
           <option value="">Choose an agent</option>
           {agents
             .filter((agent) => agent.status === 'active')
@@ -297,8 +322,11 @@ export function GrantForm({
       </label>
 
       <button type="submit" className="button button-primary">
-        Review
+        {permissionId ? 'Save change' : 'Review'}
       </button>
+      {permissionId ? (
+        <p className="muted">The real save asks for your passkey. This development mock skips that step.</p>
+      ) : null}
     </form>
   );
 }

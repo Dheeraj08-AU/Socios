@@ -13,6 +13,7 @@ Person B's tracking list. Screen rules are in [specs/web.md](../../specs/web.md)
 | [#6](https://github.com/Dheeraj08-AU/Socios/pull/6) | React Bits home effects | Merged |
 | [#7](https://github.com/Dheeraj08-AU/Socios/pull/7) | Responsive layout and ShapeGrid | Merged |
 | [#9](https://github.com/Dheeraj08-AU/Socios/pull/9) | Agents and permissions list screens | Open |
+| [#10](https://github.com/Dheeraj08-AU/Socios/pull/10) | Grant form, merchant search and review | Open |
 
 ## Phase 1
 
@@ -25,7 +26,7 @@ Person B's tracking list. Screen rules are in [specs/web.md](../../specs/web.md)
 - [x] Permissions list with Active, Expired and Revoked tabs
 - [x] Permission detail (read-only view)
 - [x] Grant form, merchant search and review
-- [ ] Change and revoke
+- [x] Change and revoke
 - [x] Home shows the active permissions summary
 - [ ] Passkey sign-in and sign-out
 - [ ] Account menu (needs A's `GET /me` type)
