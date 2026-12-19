@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { connection } from 'next/server';
 import type { ReactNode } from 'react';
 import { PageBackdrop } from '../components/effects.tsx';
+import { StopButton } from '../components/stop-button.tsx';
 import { MainNav } from './main-nav.tsx';
 import './globals.css';
 
@@ -45,6 +46,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               <span>HIAB</span>
             </Link>
             <MainNav />
+            <StopButton />
           </div>
         </header>
         <main id="main" className="content">
